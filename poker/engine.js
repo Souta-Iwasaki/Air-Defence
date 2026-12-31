@@ -139,6 +139,12 @@
   function settle(s) { if (s.phase === 'over') for (const p of s.players) if (p.want) { p.want = false; if (canRebuy(s, p)) buy(s, p); } }
   const potTotal = s => sum(s.players, p => p.total);
 
-  const E = { create, start, act, options, pots, award, add, board, winners, rebuysLeft, canRebuy, buy, rebuy, settle, potTotal, ready };
+  // 入力欄に最初に出す額。プリフロップはBBの2.5倍、誰かが賭けた後は3倍、フロップ以降の最初はポットの半分
+  // 持ち点に届いてしまうときは、うっかりオールインにならないよう最低額にする
+  function suggest(s) {
+    const o = options(s), x = Math.round(!s.cur ? potTotal(s) / 2 : s.cur * (!s.street && s.cur === s.cfg.bb ? 2.5 : 3));
+    return x >= o.max ? o.min : Math.max(o.min, x);
+  }
+  const E = { create, start, act, options, suggest, pots, award, add, board, winners, rebuysLeft, canRebuy, buy, rebuy, settle, potTotal, ready };
   if (typeof module !== 'undefined') module.exports = E; else root.Engine = E;
 })(this);

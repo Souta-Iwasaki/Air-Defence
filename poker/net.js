@@ -5,6 +5,8 @@
 
   // そのハンドで降りた人は、残っている人の手札を見てよい。0点でリバイ待ちの人も同じ（持ち点があって次を待つだけの途中参加の人は不可）
   const canSee = (s, id) => { const p = s.players.find(q => q.id === id); return !!p && (p.in ? p.folded : p.stack === 0); };
+  // 手札が見えている人は、ハンドが終わるまで文字を送れない（リアクションだけ）
+  const muted = (s, id) => s.phase === 'play' && canSee(s, id);
   // id の人に送る状態。見てはいけない手札と、まだ開いていない共有カードは入れない
   function viewFor(s, id, board) {
     const v = JSON.parse(JSON.stringify(s));
@@ -110,6 +112,6 @@
   }
   function qr(text) { const q = root.qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ cellSize: 4, margin: 12, scalable: true }); }
 
-  const N = { rnd, EMOJI, talk, pace, canSee, viewFor, host, join, load, qr };
+  const N = { rnd, EMOJI, talk, pace, canSee, muted, viewFor, host, join, load, qr };
   if (typeof module !== 'undefined') module.exports = N; else root.Net = N;
 })(typeof window === 'undefined' ? globalThis : window);
