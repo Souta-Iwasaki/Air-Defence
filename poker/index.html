@@ -70,14 +70,25 @@ fieldset{border:0;padding:0;margin:0 0 6px}legend{font-weight:800;padding:0 0 6p
 .pl .sub{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.pl .sub span{flex:1 1 130px;font-size:14px;color:var(--dim)}
 .pl .sub b{font:700 20px var(--num);color:#fff}
 .go{width:100%;min-height:58px;font-size:18px;margin-top:12px}
+#talk{display:flex;gap:5px;margin-top:8px}#talk button{flex:1 1 0;padding:0;font-size:22px;line-height:1}#talk .chat{flex:0 0 78px;position:relative;font-size:14px}
+#talk i{position:absolute;top:-6px;right:-4px;min-width:22px;padding:0 6px;border-radius:11px;background:var(--red);color:#fff;font:700 15px/22px var(--num)}
+.say{position:absolute;z-index:3;transform:translate(-50%,-100%);pointer-events:none;width:max-content;max-width:180px;padding:4px 10px;border-radius:12px;background:#fff;color:var(--dark);border:2px solid var(--dark);font-size:14px;font-weight:800;line-height:1.3;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.say.e{padding:0;border:0;background:none;font-size:42px;line-height:1.1;transform:translate(-50%,-88%)}
+@media (prefers-reduced-motion:no-preference){.say{animation:pop .18s ease-out}@keyframes pop{from{scale:.5;opacity:0}}}
+@media (max-height:760px){#app{padding-bottom:6px}#table{margin:5px 0}#talk{margin-top:6px}.acts button{min-height:50px}}
+#chat{margin-top:10px}#chat-l{height:min(42vh,320px);overflow-y:auto;overscroll-behavior:contain;padding:4px 0}#chat-l p{margin:0;padding:5px 0;font-size:16px;color:#fff;overflow-wrap:anywhere}#chat-l b{color:var(--dim);margin-right:8px;font-size:14px}
+#chat form{display:flex;gap:8px;margin-top:8px}#chat form button{flex:none}#chat .now{background:var(--red);border-radius:10px;padding:4px 10px;color:#fff;font-weight:800}
 </style></head><body>
 <div id="app">
 <header><div><h1 id="title">ポーカーチップ係</h1><p id="info"></p></div><button id="snd" data-a="sound" aria-label="効果音" aria-pressed="true"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9z" fill="currentColor"/><path class="on" d="M15.5 8.5a5 5 0 010 7M18 6a8.500 8.500 0 010 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="off" d="M16 9l6 6M22 9l-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><button data-a="ranks" aria-haspopup="dialog">役の表</button><button id="home" data-a="home">ホーム</button><button id="undo" data-a="undo">1つ戻す</button></header>
 <p id="net" role="status" hidden></p>
 <main id="view" style="display:contents"></main>
+<div id="talk" hidden></div>
 </div>
 <dialog id="ranks" aria-labelledby="ranks-t"><div class="rh"><h2 id="ranks-t">役の表（強い順）</h2><button data-a="shut">閉じる</button></div><ol id="ranks-l"></ol><p>同じ役なら数字の大きいほうが勝ち（Aが最強）。マークに強弱はありません。</p></dialog>
-<script src="cards.js?v=9"></script><script src="engine.js?v=9"></script><script src="net.js?v=9"></script><script src="sound.js?v=9"></script>
+<dialog id="chat" aria-labelledby="chat-t"><div class="rh"><h2 id="chat-t">チャット</h2><button data-a="shut">閉じる</button></div><p id="chat-n" class="now" role="status" hidden></p><div id="chat-l" role="log" tabindex="0" aria-label="メッセージ"></div><form><input id="chat-i" maxlength="60" autocomplete="off" enterkeyhint="send" aria-label="メッセージを入力"><button class="main">送る</button></form></dialog>
+<div id="says" aria-hidden="true"></div>
+<script src="cards.js?v=10"></script><script src="engine.js?v=10"></script><script src="net.js?v=10"></script><script src="sound.js?v=10"></script>
 <script>
 {
 const E = Engine, C = Cards, KEY = 'poker-chip-v1', $ = i => document.getElementById(i);
@@ -125,6 +136,60 @@ function ranks() {
   }).join('');
   $('ranks').showModal(); $('ranks').scrollTop = 0;
 }
+// リアクションとチャット（各自のスマホのときだけ）。親が受け取って全員に配る
+let chat = [], unread = 0, lastSay = 0, pace = Net.pace();
+const says = new Map(); // 席のid -> 吹き出し
+$('talk').innerHTML = Net.EMOJI.map((e, i) => `<button data-a="react" data-v="${i}" aria-label="${e}を送る">${e}</button>`).join('') + '<button class="chat" data-a="chat" aria-haspopup="dialog">チャット<i id="unread" hidden></i></button>';
+function talkBar() {
+  const on = (room || guest) && !!$('table'), mine = on && s.phase === 'play' && s.players[s.turn].id === myId();
+  $('talk').hidden = !on;
+  $('unread').hidden = !unread; $('unread').textContent = unread > 99 ? '99+' : unread;
+  $('chat-n').hidden = !mine; $('chat-n').textContent = mine ? 'あなたの番です。閉じると操作できます。' : '';
+  if (!room && !guest && $('chat').open) $('chat').close();
+  place();
+}
+// 吹き出しを、話した人の席の上に置く
+function place() {
+  for (const [id, b] of says) {
+    const r = document.querySelector(`.seat[data-id="${id}"]`)?.getBoundingClientRect();
+    b.hidden = !r; if (!r) continue;
+    const half = b.offsetWidth / 2, max = document.documentElement.clientWidth - 6 - half;
+    b.style.left = Math.max(6 + half, Math.min(max, r.left + r.width / 2)) + scrollX + 'px';
+    b.style.top = Math.max(b.classList.contains('e') ? 42 : b.offsetHeight + 4, r.top + 2) + scrollY + 'px';
+  }
+}
+function chatLog() {
+  $('chat-l').replaceChildren(...(chat.length ? chat : [{ x: 'まだメッセージはありません。' }]).map(m => {
+    const p = document.createElement('p');
+    if (m.n) { const b = document.createElement('b'); b.textContent = m.n; p.append(b); }
+    p.append(m.x); return p;
+  }));
+  $('chat-l').scrollTop = 1e6;
+}
+function hear(m) {
+  says.get(m.id)?.remove();
+  const b = document.createElement('div');
+  b.className = m.x ? 'say' : 'say e'; b.textContent = m.x || Net.EMOJI[m.e];
+  $('says').append(b); says.set(m.id, b);
+  setTimeout(() => { b.remove(); if (says.get(m.id) === b) says.delete(m.id); }, m.x ? 6000 : 3000);
+  if (m.x) { chat.push({ n: m.n, x: m.x }); if (chat.length > 50) chat.shift(); if ($('chat').open) chatLog(); else if (m.id !== myId()) unread++; }
+  if (sound && m.id !== myId()) Sound.play([['pop', 0, .7]]);
+  talkBar();
+}
+// 親: 1件を自分の画面に出し、全員に送る
+function relay(id, t) {
+  const m = { t: 'say', id, n: byId(id).name, ...t };
+  for (const key in room.seats) link?.send(key, m);
+  hear(m); room.log = chat; save();
+}
+// 送れたら true
+function say(m) {
+  const t = Net.talk(m); if (!t || Date.now() - lastSay < 600) return false;
+  if (guest ? !guest.up || !guest.link.send({ t: 'say', ...t }) : !room) return false;
+  lastSay = Date.now();
+  if (room) relay(room.me, t);
+  return true;
+}
 const byId = id => s.players.find(p => p.id === id);
 function pile(x) {
   let h = '', cols = 0;
@@ -143,7 +208,7 @@ function table() {
     const out = s.phase === 'over' ? !p.in : !p.in || p.folded;
     const face = (s.shown || spy) && p.cards && !p.folded; // 手札を見せてよい人
     const note = s.phase === 'over' && won[p.id] ? `<i class="bet">+${k(won[p.id])}</i>` : p.bet ? `${esc(p.last)}<i class="bet">${k(p.bet)}</i>` : esc(!online(p.id) && s.phase !== 'show' ? '接続切れ' : p.in ? p.last : p.sit ? '休み' : p.want ? 'リバイ予約' : p.stack ? '次から' : '0点');
-    return `<div class="seat${i === s.btn ? ' btn' : ''}${i === s.turn ? ' on' : ''}${out ? ' out' : ''}" style="left:calc(50% + ${(Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** .5).toFixed(3)}*(50% - 43px));top:calc(50% + ${Math.sin(a).toFixed(3)}*(50% - ${tall ? 46 : 34}px))">${i === s.btn ? '<span class="d">D</span>' : ''}<b>${esc(p.name)}</b><strong>${k(p.stack)}</strong>${face && s.phase === 'play' ? p.bet ? `<small class="no"><i class="bet">${k(p.bet)}</i></small>` : '' : face && !note.startsWith('<i') ? '' : `<small${face ? ' class="no"' : ''}>${note}</small>`}${face ? `<div class="bd">${p.cards.map(card).join('')}</div><em>${hand(p).replace('ストレートフラッシュ', 'ストフラ')}</em>` : ''}</div>`;
+    return `<div data-id="${p.id}" class="seat${i === s.btn ? ' btn' : ''}${i === s.turn ? ' on' : ''}${out ? ' out' : ''}" style="left:calc(50% + ${(Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** .5).toFixed(3)}*(50% - 43px));top:calc(50% + ${Math.sin(a).toFixed(3)}*(50% - ${tall ? 46 : 34}px))">${i === s.btn ? '<span class="d">D</span>' : ''}<b>${esc(p.name)}</b><strong>${k(p.stack)}</strong>${face && s.phase === 'play' ? p.bet ? `<small class="no"><i class="bet">${k(p.bet)}</i></small>` : '' : face && !note.startsWith('<i') ? '' : `<small${face ? ' class="no"' : ''}>${note}</small>`}${face ? `<div class="bd">${p.cards.map(card).join('')}</div><em>${hand(p).replace('ストレートフラッシュ', 'ストフラ')}</em>` : ''}</div>`;
   }).join('');
   const bd = s.board ? `<div class="bd">${E.board(s).map(card).join('')}${'<span class="k e"></span>'.repeat(5 - E.board(s).length)}</div>` : '';
   const mid = s.phase === 'over'
@@ -246,7 +311,7 @@ function push() {
   }
 }
 function paint(html) {
-  const f = document.activeElement, id = f?.id, v = f?.value, at = f?.selectionStart;
+  const f = document.activeElement, id = f?.closest('#view') && f.id, v = f?.value, at = f?.selectionStart;
   $('view').innerHTML = html;
   const n = id && f.tagName === 'INPUT' && $(id);
   if (n) { if (id !== 'amt') n.value = v; n.focus({ preventScroll: true }); try { n.setSelectionRange(at, at); } catch {} }
@@ -265,6 +330,7 @@ function draw() {
   listen();
   $('snd').setAttribute('aria-pressed', sound);
   view();
+  talkBar();
   $('title').hidden = !!$('info').textContent; // 対局中は題名の場所にハンド数を出す
 }
 function view() {
@@ -292,12 +358,13 @@ const DO = {
   fresh() {
     if (!sure) { sure = true; return; }
     const cfg = s.cfg.old ? { ...BASE, cards: s.cfg.cards } : s.cfg, names = room ? null : s.players.map(p => p.name);
-    link?.close(); link = room = null; sent = {}; hist = []; home = members = false; tick++;
+    link?.close(); link = room = null; chat = []; unread = 0; sent = {}; hist = []; home = members = false; tick++;
     s = E.create(names || fresh().players.map(p => p.name), cfg); reset();
   },
   open() { open = !open; }, proxy() { proxy = true; },
   room(v) {
     if (!!v === !!room || s.phase !== 'setup') return;
+    chat = []; unread = 0;
     if (!v) { link?.close(); link = room = null; s = { ...fresh(), cfg: s.cfg }; for (const p of s.players) p.stack = p.bought = s.cfg.start; hist = []; return; }
     s = E.create(['親'], s.cfg); hist = []; sent = {};
     room = { code: Net.rnd(8), seats: {}, me: 1 }; host();
@@ -342,9 +409,11 @@ function host() {
           E.add(s, String(m.name || '名無し').slice(0, 12)); tick++;
           room.seats[key] = s.players.at(-1).id;
         }
+        if (chat.length) link.send(key, { t: 'log', list: chat });
         return draw();
       }
       const id = room.seats[key];
+      if (m.t === 'say') { const t = Net.talk(m); if (t && byId(id) && pace(key)) relay(id, t); return; }
       if (m.t !== 'do' || !byId(id)) return;
       // リバイは本人の分だけ。ほかの人の操作と重なっても受け付ける
       if (m.a === 'rebuy') { if (E.canRebuy(s, byId(id))) DO.rebuy(id); delete sent[key]; return draw(); }
@@ -364,6 +433,8 @@ function enter() {
     bye() { guest.end = 'この卓は終了したか、席から外れました'; draw(); },
     msg(m) {
       if (m.t === 'full') { guest.link.close(); guest.end = '満席です（10人まで）'; return draw(); }
+      if (m.t === 'say') { const t = Net.talk(m); if (t && s) hear({ id: m.id, n: String(m.n), ...t }); return; }
+      if (m.t === 'log' && Array.isArray(m.list)) { chat = m.list.filter(q => q && typeof q.x === 'string').slice(-50); if ($('chat').open) chatLog(); return; }
       if (m.t !== 'view' || !m.s?.players) return;
       const news = m.tick !== tick || !s, was = s && s.phase === 'play' && s.players[s.turn].id === guest.me;
       s = m.s; tick = m.tick; Object.assign(guest, { me: m.me, on: m.on || [], busy: m.busy });
@@ -383,7 +454,9 @@ document.addEventListener('click', e => {
     return;
   }
   if (b.dataset.a === 'ranks') return ranks();
-  if (b.dataset.a === 'shut') return $('ranks').close();
+  if (b.dataset.a === 'shut') return b.closest('dialog').close();
+  if (b.dataset.a === 'react') { say({ e: +b.dataset.v }); return; }
+  if (b.dataset.a === 'chat') { unread = 0; $('chat').showModal(); chatLog(); talkBar(); $('chat-i').focus(); return; }
   const a = b.dataset.a, inSet = members, y = scrollY;
   stay();
   if (guest && SEND.includes(a)) { guest.link.send({ t: 'do', a, v: amt, tick }); b.disabled = true; return; }
@@ -393,7 +466,13 @@ document.addEventListener('click', e => {
   scrollTo(0, ['start', 'members', 'back', 'home', 'resume', 'fresh'].includes(a) ? 0 : y);
 });
 // 表の外側をタップしても閉じる
-$('ranks').addEventListener('click', e => { if (e.target === e.currentTarget) { const r = e.target.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) e.target.close(); } });
+$('chat').querySelector('form').addEventListener('submit', e => {
+  e.preventDefault();
+  const i = $('chat-i'); if (say({ x: i.value })) i.value = '';
+  else if (guest && !guest.up) { $('chat-n').hidden = false; $('chat-n').textContent = '接続が切れています。つながってから送ってください。'; }
+});
+addEventListener('resize', place);
+for (const n of ['ranks', 'chat']) $(n).addEventListener('click', e => { if (e.target === e.currentTarget) { const r = e.target.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) e.target.close(); } });
 // 遊んでいる間は画面を消さない（対応している端末だけ）
 let awake;
 async function stay() { try { if (!awake || awake.released) awake = await navigator.wakeLock?.request('screen'); } catch {} }
@@ -456,7 +535,7 @@ function boot(d) {
   if (d?.s && d.v !== 2 && s.cfg.sb === 1 && s.cfg.bb === 2 && s.cfg.start === 200) {
     if (s.phase === 'setup') { Object.assign(s.cfg, BASE); for (const p of s.players) p.stack = p.bought = BASE.start; hist = []; } else s.cfg.old = true;
   }
-  if (CAN && d?.room) { room = d.room; tick = Date.now(); host(); }
+  if (CAN && d?.room) { room = d.room; chat = room.log || []; tick = Date.now(); host(); }
   reset(); draw();
 }
 addEventListener('hashchange', () => location.reload());

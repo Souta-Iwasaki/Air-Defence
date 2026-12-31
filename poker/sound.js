@@ -46,6 +46,7 @@
     fold: (c, o, t) => hiss(c, o, t, 1300, .6, .2, .4),
     flip: (c, o, t) => card(c, o, t),
     deal: (c, o, t) => { for (let i = 0; i < 6; i++) card(c, o, t + i * .09); },
+    pop: (c, o, t) => tone(c, o, t, 520, .11, .3).frequency.exponentialRampToValueAtTime(980, t + .07),
     turn: (c, o, t) => { tone(c, o, t, 784, .35, .3); tone(c, o, t + .14, 1047, .5, .3); },
     rebuy: (c, o, t) => { for (let i = 0; i < 5; i++) clink(c, o, t + i * .06); tone(c, o, t + .3, 659, .3, .2); },
     win: (c, o, t) => { [523, 659, 784, 1047].forEach((f, i) => { tone(c, o, t + i * .11, f, i === 3 ? .7 : .25, .26, 'triangle'); }); for (let i = 0; i < 5; i++) clink(c, o, t + .45 + i * .05, .6); }

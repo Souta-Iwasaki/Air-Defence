@@ -15,6 +15,17 @@
   // 受け取った文字から、画面を壊す記号を除く
   const parse = t => JSON.parse(t, (k, v) => typeof v === 'string' ? v.replace(/[<>"'&]/g, '') : v);
 
+  // リアクションとチャット。リアクションは番号、文字は60字まで。使えるものだけ取り出し、だめなら null
+  const EMOJI = ['👍', '👏', '😂', '😮', '😭', '🔥'];
+  function talk(m) {
+    if (Number.isInteger(m.e)) return EMOJI[m.e] ? { e: m.e } : null;
+    if (typeof m.x !== 'string') return null;
+    const x = m.x.replace(/[\p{Cc}\p{Zl}\p{Zp}\u200e\u200f\u202a-\u202e\u2066-\u2069]/gu, ' ').replace(/[<>"'&]/g, c => String.fromCharCode(c.charCodeAt(0) + 0xfee0)).trim();
+    return x ? { x: [...x].slice(0, 60).join('') } : null;
+  }
+  // 連打の制限。1人あたり5秒に10回まで
+  function pace() { const at = {}; return (key, now = Date.now()) => { const a = at[key] = (at[key] || []).filter(t => now - t < 5000); return a.length < 10 && !!a.push(now); }; }
+
   const LIBS = [['https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js', 'nlUQ8ZqCbvStErob+biJNzSgltf6urV3VGqhfIfzhmg9RXmpeRm76ELw0pYnKlTR'], ['https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js', '8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k']];
   let libs;
   const load = () => libs ||= Promise.all(LIBS.map(([src, h]) => new Promise((ok, ng) => {
@@ -99,6 +110,6 @@
   }
   function qr(text) { const q = root.qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ cellSize: 4, margin: 12, scalable: true }); }
 
-  const N = { rnd, canSee, viewFor, host, join, load, qr };
+  const N = { rnd, EMOJI, talk, pace, canSee, viewFor, host, join, load, qr };
   if (typeof module !== 'undefined') module.exports = N; else root.Net = N;
 })(typeof window === 'undefined' ? globalThis : window);
