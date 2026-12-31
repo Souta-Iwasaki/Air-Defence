@@ -3,7 +3,7 @@
   const ID = 'pokerchip-kakari-', ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   const rnd = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), x => ABC[x % ABC.length]).join('');
 
-  // そのハンドで降りた人は、残っている人の手札を見てよい。0点でリバイ待ちの人も同じ（持ち点があって次を待つだけの途中参加の人は不可）
+  // そのハンドで降りた人は、ほかの人（降りた人も含む）の手札を見てよい。0点でリバイ待ちの人も同じ（持ち点があって次を待つだけの途中参加の人は不可）
   const canSee = (s, id) => { const p = s.players.find(q => q.id === id); return !!p && (p.in ? p.folded : p.stack === 0); };
   // 手札が見えている人は、ハンドが終わるまで文字を送れない（リアクションだけ）
   const muted = (s, id) => s.phase === 'play' && canSee(s, id);
@@ -11,7 +11,7 @@
   function viewFor(s, id, board) {
     const v = JSON.parse(JSON.stringify(s));
     v.board = s.board && board;
-    for (const p of v.players) if (p.id !== id && !((s.shown || canSee(s, id)) && p.in && !p.folded)) p.cards = null;
+    for (const p of v.players) if (p.id !== id && !((s.shown || canSee(s, id)) && p.in)) p.cards = null;
     return v;
   }
   // 受け取った文字から、画面を壊す記号を除く

@@ -27,7 +27,7 @@ header{display:flex;align-items:center;gap:6px}header button{padding:6px 9px;fon
 .seat small{display:block;font-size:13px;color:var(--dim);white-space:nowrap;min-height:16px}
 .seat small i{font:700 14px var(--num);color:#fff;background:var(--red);border-radius:9px;padding:0 6px}
 .seat.on{background:#fff;color:var(--dark);border-color:#fff;box-shadow:0 0 0 5px var(--red)}.seat.on small{color:#44527c}
-.seat .bet{position:absolute;left:50%;bottom:-13px;transform:translateX(-50%);line-height:18px;padding:0 8px}.seat small.no{min-height:0}.seat em{display:block;margin:2px -5px 0;font-style:normal;font-weight:800;font-size:13px;line-height:17px;letter-spacing:-.04em;white-space:nowrap}.seat.btn{z-index:1}.seat.out{color:#8b9ac8;border-color:#2c437f}.seat.out small{color:inherit}
+.seat .bet{position:absolute;left:50%;bottom:-13px;transform:translateX(-50%);line-height:18px;padding:0 8px}.seat small.no{min-height:0}.seat em{display:block;margin:2px -5px 0;font-style:normal;font-weight:800;font-size:13px;line-height:17px;letter-spacing:-.04em;white-space:nowrap}.seat.btn{z-index:1}.seat.out{color:#8b9ac8;border-color:#2c437f}.seat.out small{color:inherit}.seat.out .k{opacity:.6}
 .d{position:absolute;top:-11px;left:-9px;width:23px;height:23px;border-radius:50%;background:#fff;color:var(--dark);font:700 15px/21px var(--num);border:1px solid var(--dark)}
 #mid{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(46%,180px);min-width:134px;text-align:center}
 #mid p{margin:0;font-size:14px;line-height:1.4}#mid .st{font-weight:800;font-size:16px}
@@ -89,7 +89,7 @@ fieldset{border:0;padding:0;margin:0 0 6px}legend{font-weight:800;padding:0 0 6p
 <dialog id="ranks" aria-labelledby="ranks-t"><div class="rh"><h2 id="ranks-t">役の表（強い順）</h2><button data-a="shut">閉じる</button></div><ol id="ranks-l"></ol><p>同じ役なら数字の大きいほうが勝ち（Aが最強）。マークに強弱はありません。</p></dialog>
 <dialog id="chat" aria-labelledby="chat-t"><div class="rh"><h2 id="chat-t">チャット</h2><button data-a="shut">閉じる</button></div><p id="chat-n" class="now" role="status" hidden></p><div id="chat-l" role="log" tabindex="0" aria-label="メッセージ"></div><form><input id="chat-i" maxlength="60" autocomplete="off" enterkeyhint="send" aria-label="メッセージを入力"><button class="main">送る</button></form></dialog>
 <div id="says" aria-hidden="true"></div>
-<script src="cards.js?v=12"></script><script src="engine.js?v=12"></script><script src="net.js?v=12"></script><script src="sound.js?v=12"></script>
+<script src="cards.js?v=13"></script><script src="engine.js?v=13"></script><script src="net.js?v=13"></script><script src="sound.js?v=13"></script>
 <script>
 {
 const E = Engine, C = Cards, KEY = 'poker-chip-v1', $ = i => document.getElementById(i);
@@ -238,8 +238,8 @@ function table() {
   const spy = !!s.board && Net.canSee(s, myId()), tall = s.board && (s.shown || spy);
   const seats = s.players.map((p, i) => {
     const a = Math.PI / 2 + (i - at) * 2 * Math.PI / n;
-    const out = s.phase === 'over' ? !p.in : !p.in || p.folded;
-    const face = (s.shown || spy) && p.cards && !p.folded; // 手札を見せてよい人
+    const out = !p.in || (p.folded && (s.phase !== 'over' || tall)); // 手札を開いた後も、降りた人は薄く出す
+    const face = (s.shown || spy) && p.in && p.cards; // 手札を見せてよい人
     const note = s.phase === 'over' && won[p.id] ? `<i class="bet">+${k(won[p.id])}</i>` : p.bet ? `${esc(p.last)}<i class="bet">${k(p.bet)}</i>` : esc(!online(p.id) && s.phase !== 'show' ? '接続切れ' : p.in ? p.last : p.sit ? '休み' : p.want ? 'リバイ予約' : p.stack ? '次から' : '0点');
     return `<div data-id="${p.id}" class="seat${i === s.btn ? ' btn' : ''}${i === s.turn ? ' on' : ''}${out ? ' out' : ''}" style="left:calc(50% + ${(Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** .5).toFixed(3)}*(50% - 43px));top:calc(50% + ${Math.sin(a).toFixed(3)}*(50% - ${tall ? 46 : 34}px))">${i === s.btn ? '<span class="d">D</span>' : ''}<b>${esc(p.name)}</b><strong>${k(p.stack)}</strong>${face && s.phase === 'play' ? p.bet ? `<small class="no"><i class="bet">${k(p.bet)}</i></small>` : '' : face && !note.startsWith('<i') ? '' : `<small${face ? ' class="no"' : ''}>${note}</small>`}${face ? `<div class="bd">${p.cards.map(card).join('')}</div><em>${hand(p).replace('ストレートフラッシュ', 'ストフラ')}</em>` : ''}</div>`;
   }).join('');
@@ -271,7 +271,7 @@ function rebuys() {
 function controls() {
   const solo = !room && !guest;
   if (s.phase === 'play' && !solo && s.players[s.turn].id !== myId() && !proxy)
-    return `<div class="top"><p class="who">${esc(s.players[s.turn].name)}の番です<small id="left">${leftText()}</small></p>${mine()}</div>${s.board && Net.canSee(s, myId()) ? `<p>${byId(myId()).in ? 'フォールドしたので' : 'このハンドには入っていないので'}、残っている人の手札が見えています。</p>` : ''}${room ? '<button data-a="proxy">この人の代わりに操作する</button>' : ''}${rebuys()}`;
+    return `<div class="top"><p class="who">${esc(s.players[s.turn].name)}の番です<small id="left">${leftText()}</small></p>${mine()}</div>${s.board && Net.canSee(s, myId()) ? `<p>${byId(myId()).in ? 'フォールドしたので' : 'このハンドには入っていないので'}、みんなの手札が見えています。</p>` : ''}${room ? '<button data-a="proxy">この人の代わりに操作する</button>' : ''}${rebuys()}`;
   if (s.phase === 'play') {
     const p = s.players[s.turn], o = E.options(s), pot = E.potTotal(s);
     // ベットはポットの割合、レイズは相手のベット額の倍率（合計額）
