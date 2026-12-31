@@ -26,7 +26,7 @@ header{display:flex;align-items:center;gap:8px}header button{padding:6px 11px;fo
 .seat small{display:block;font-size:13px;color:var(--dim);white-space:nowrap;min-height:16px}
 .seat small i{font:700 14px var(--num);color:#fff;background:var(--red);border-radius:9px;padding:0 6px}
 .seat.on{background:#fff;color:var(--dark);border-color:#fff;box-shadow:0 0 0 5px var(--red)}.seat.on small{color:#44527c}
-.seat.btn{z-index:1}.seat.out{color:#8b9ac8;border-color:#2c437f}.seat.out small{color:inherit}
+.seat .bet{position:absolute;left:50%;bottom:-13px;transform:translateX(-50%);line-height:18px;padding:0 8px}.seat.btn{z-index:1}.seat.out{color:#8b9ac8;border-color:#2c437f}.seat.out small{color:inherit}
 .d{position:absolute;top:-11px;left:-9px;width:23px;height:23px;border-radius:50%;background:#fff;color:var(--dark);font:700 15px/21px var(--num);border:1px solid var(--dark)}
 #mid{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(46%,180px);min-width:134px;text-align:center}
 #mid p{margin:0;font-size:14px;line-height:1.4}#mid .st{font-weight:800;font-size:16px}
@@ -76,6 +76,8 @@ fieldset{border:0;padding:0;margin:0 0 6px}legend{font-weight:800;padding:0 0 6p
 {
 const E = Engine, C = Cards, KEY = 'poker-chip-v1', $ = i => document.getElementById(i);
 const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+// 1万以上はK表記。丸めずに正確な値を出す
+const k = x => Math.abs(x) < 10000 ? String(x) : +(x / 1000).toFixed(3) + 'K';
 const STREET = ['プリフロップ', 'フロップ', 'ターン', 'リバー'];
 const NEXT = ['', 'カードを3枚開く', '4枚目を開く', '5枚目を開く'];
 let s, hist = [], amt = 0, picks = [], members = false, sure = false;
@@ -84,8 +86,9 @@ let room = null, link = null, guest = null, tick = 0, proxy = false, open = fals
 const CAN = !window.claude && !/claude/.test(location.hostname) && !!window.RTCPeerConnection;
 const myId = () => room ? room.me : guest ? guest.me : null;
 
-const fresh = () => E.create(['Aさん', 'Bさん', 'Cさん', 'Dさん'], { sb: 1, bb: 2, start: 200, cards: true });
-const dump = () => ({ s, hist, members, room });
+const BASE = { sb: 100, bb: 200, start: 50000 }; // 250BB
+const fresh = () => E.create(['Aさん', 'Bさん', 'Cさん', 'Dさん'], { ...BASE, cards: true });
+const dump = () => ({ s, hist, members, room, v: 2 });
 function save() { if (guest) return; try { localStorage.setItem(KEY, JSON.stringify(dump())); } catch {} }
 function mark() { tick++; hist.push(JSON.stringify(s)); if (hist.length > 80) hist.shift(); }
 function reset() { picks = []; sure = proxy = false; if (s.phase !== 'play' && s.phase !== 'show') open = false; if (s.phase === 'play') amt = E.options(s).min; if (s.phase === 'show') picks = s.board ? E.winners(s, C.score) : E.pots(s).map(q => q.ids.length === 1 ? [...q.ids] : []); }
@@ -95,10 +98,10 @@ const back = '<span class="k b"></span>';
 const hand = p => C.name(C.score([...E.board(s), ...p.cards]));
 const byId = id => s.players.find(p => p.id === id);
 function pile(x) {
-  let h = '';
-  for (const [v, c] of [[500, '#6b2fb3'], [100, '#15172b'], [25, '#138a55'], [5, '#e4263a'], [1, '#8a94ad']]) {
+  let h = '', cols = 0;
+  for (const [v, c] of [[5000, '#d98a00'], [1000, '#0f7f8f'], [500, '#6b2fb3'], [100, '#15172b'], [25, '#138a55'], [5, '#e4263a'], [1, '#8a94ad']]) {
     const n = Math.min(10, Math.floor(x / v)); x %= v;
-    if (n) h += `<div>${`<i style="--c:${c}"></i>`.repeat(n)}</div>`;
+    if (n && cols++ < 4) h += `<div>${`<i style="--c:${c}"></i>`.repeat(n)}</div>`;
   }
   return h;
 }
@@ -108,13 +111,13 @@ function table() {
   const seats = s.players.map((p, i) => {
     const a = Math.PI / 2 + (i - at) * 2 * Math.PI / n;
     const out = s.phase === 'over' ? !p.in : !p.in || p.folded;
-    const note = s.phase === 'over' && won[p.id] ? `<i>+${won[p.id]}</i>` : p.bet ? `${esc(p.last)} <i>${p.bet}</i>` : esc(!online(p.id) && s.phase !== 'show' ? '接続切れ' : p.in ? p.last : p.sit ? '休み' : '0点');
-    return `<div class="seat${i === s.btn ? ' btn' : ''}${i === s.turn ? ' on' : ''}${out ? ' out' : ''}" style="left:calc(50% + ${(Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** .5).toFixed(3)}*(50% - 43px));top:calc(50% + ${Math.sin(a).toFixed(3)}*(50% - ${s.shown && s.board ? 46 : 34}px))">${i === s.btn ? '<span class="d">D</span>' : ''}<b>${esc(p.name)}</b><strong>${p.stack}</strong><small>${note}</small>${s.shown && p.cards && !p.folded ? `<div class="bd">${p.cards.map(card).join('')}</div>` : ''}</div>`;
+    const note = s.phase === 'over' && won[p.id] ? `<i>+${k(won[p.id])}</i>` : p.bet ? `${esc(p.last)}<i class="bet">${k(p.bet)}</i>` : esc(!online(p.id) && s.phase !== 'show' ? '接続切れ' : p.in ? p.last : p.sit ? '休み' : '0点');
+    return `<div class="seat${i === s.btn ? ' btn' : ''}${i === s.turn ? ' on' : ''}${out ? ' out' : ''}" style="left:calc(50% + ${(Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** .5).toFixed(3)}*(50% - 43px));top:calc(50% + ${Math.sin(a).toFixed(3)}*(50% - ${s.shown && s.board ? 46 : 34}px))">${i === s.btn ? '<span class="d">D</span>' : ''}<b>${esc(p.name)}</b><strong>${k(p.stack)}</strong><small>${note}</small>${s.shown && p.cards && !p.folded ? `<div class="bd">${p.cards.map(card).join('')}</div>` : ''}</div>`;
   }).join('');
   const bd = s.board ? `<div class="bd">${E.board(s).map(card).join('')}${'<span class="k e"></span>'.repeat(5 - E.board(s).length)}</div>` : '';
   const mid = s.phase === 'over'
     ? `<div class="pile">${pile(s.result.reduce((t, r) => t + r.amount, 0))}</div><p class="st">ハンド終了</p>`
-    : `<div class="pile">${pile(pot)}</div><p>ポット</p><div class="pot">${pot}</div><p class="st">${s.phase === 'show' ? 'ショーダウン' : STREET[s.street]}</p>`;
+    : `<div class="pile">${pile(pot)}</div><p>ポット</p><div class="pot">${k(pot)}</div><p class="st">${s.phase === 'show' ? 'ショーダウン' : STREET[s.street]}</p>`;
   return `<div id="table" style="--h:${s.shown && s.board ? 430 : n > 6 ? 350 : 300}px"><div class="felt"></div><div id="mid">${mid}${bd}</div>${seats}</div>`;
 }
 const peekBack = back + back + '<span>押している間だけ見える</span>';
@@ -136,26 +139,27 @@ function controls() {
     const newStreet = s.street && s.players.every(q => !q.acted);
     const verb = s.cur ? 'レイズ' : 'ベット';
     return `<div class="top"><p class="who">${newStreet ? `${s.board ? STREET[s.street] : NEXT[s.street]} → ` : ''}${solo || proxy ? esc(p.name) : 'あなた'}の番</p>${solo ? p.cards ? `<button id="peek">${peekBack}</button>` : '' : proxy ? '' : mine()}</div>` +
-      (o.canRaise ? `<div class="q${s.cur ? ' r' : ''}">${sizes.map(([t, v]) => `<button data-a="amt" data-v="${v}" ${v < o.min || v > o.max ? 'disabled' : ''}>${t}<small>${v}</small></button>`).join('')}<button class="${s.cur ? '' : 'all'}" data-a="amt" data-v="${o.max}">全部<small>${o.max}</small></button></div>
+      (o.canRaise ? `<div class="q${s.cur ? ' r' : ''}">${sizes.map(([t, v]) => `<button data-a="amt" data-v="${v}" ${v < o.min || v > o.max ? 'disabled' : ''}>${t}<small>${k(v)}</small></button>`).join('')}<button class="${s.cur ? '' : 'all'}" data-a="amt" data-v="${o.max}">全部<small>${k(o.max)}</small></button></div>
       <div class="amt"><button data-a="step" data-v="-1" aria-label="減らす">−</button><input id="amt" class="n" inputmode="numeric" aria-label="ベットの合計額" value="${amt}"><button data-a="step" data-v="1" aria-label="増やす">＋</button></div>` : '') +
-      `<div class="row acts"><button data-a="fold" ${o.canCheck ? 'disabled' : ''}>フォールド</button><button class="main" data-a="call">${o.canCheck ? 'チェック' : `コール ${o.owe}`}</button>${o.canRaise ? `<button class="red" data-a="raise" id="raise">${label(o, verb)}</button>` : ''}</div>`;
+      `<div class="row acts"><button data-a="fold" ${o.canCheck ? 'disabled' : ''}>フォールド</button><button class="main" data-a="call">${o.canCheck ? 'チェック' : `コール ${k(o.owe)}`}</button>${o.canRaise ? `<button class="red" data-a="raise" id="raise">${label(o, verb)}</button>` : ''}</div>`;
   }
   if (s.phase === 'show' && s.board) {
     const ps = E.pots(s);
-    return ps.map((q, i) => `<p class="who">${picks[i].map(id => esc(byId(id).name)).join('、')}${picks[i].length > 1 ? 'の引き分け' : 'の勝ち'}</p><p>${ps.length === 1 ? 'ポット' : i ? `サイドポット${i}` : 'メインポット'} ${q.amount}${q.ids.length > 1 ? `　${hand(byId(picks[i][0]))}` : '　ほかに対象者なし'}</p>`).join('') + '<button class="main go" data-a="award">点数を配る</button>';
+    return ps.map((q, i) => `<p class="who">${picks[i].map(id => esc(byId(id).name)).join('、')}${picks[i].length > 1 ? 'の引き分け' : 'の勝ち'}</p><p>${ps.length === 1 ? 'ポット' : i ? `サイドポット${i}` : 'メインポット'} ${k(q.amount)}${q.ids.length > 1 ? `　${hand(byId(picks[i][0]))}` : '　ほかに対象者なし'}</p>`).join('') + '<button class="main go" data-a="award">点数を配る</button>';
   }
   if (s.phase === 'show' && guest) return '<p class="who">ショーダウン</p><p>親のスマホで勝った人を選んでください。</p>';
   if (s.phase === 'show') {
     const ps = E.pots(s), name = id => esc(s.players.find(p => p.id === id).name);
     return `<p class="who">${s.street < 3 ? '残りのカードを全部開いて、' : ''}勝った人を選ぶ</p><p>引き分けなら全員を選ぶと、等分します。</p>` +
-      ps.map((q, i) => `<fieldset><legend>${ps.length === 1 ? 'ポット' : i ? `サイドポット${i}` : 'メインポット'} ${q.amount}</legend><div class="row">${q.ids.map(id => `<button style="flex-basis:30%" data-a="pick" data-i="${i}" data-v="${id}" aria-pressed="${picks[i].includes(id)}">${name(id)}</button>`).join('')}</div></fieldset>`).join('') +
+      ps.map((q, i) => `<fieldset><legend>${ps.length === 1 ? 'ポット' : i ? `サイドポット${i}` : 'メインポット'} ${k(q.amount)}</legend><div class="row">${q.ids.map(id => `<button style="flex-basis:30%" data-a="pick" data-i="${i}" data-v="${id}" aria-pressed="${picks[i].includes(id)}">${name(id)}</button>`).join('')}</div></fieldset>`).join('') +
       `<button class="main go" data-a="award" ${picks.every(x => x.length) ? '' : 'disabled'}>点数を配る</button>`;
   }
-  const r = s.result.map(x => `${esc(s.players.find(p => p.id === x.id).name)} +${x.amount}${s.shown && s.board ? `（${hand(byId(x.id))}）` : ''}`).join('、');
+  const r = s.result.map(x => `${esc(s.players.find(p => p.id === x.id).name)} +${k(x.amount)}${s.shown && s.board ? `（${hand(byId(x.id))}）` : ''}`).join('、');
   const ok = E.ready(s) > 1;
   return `<p class="who">${r}</p>${ok ? '' : '<p>続けるには、点数のある人が2人必要です。親のスマホの「メンバーと精算」から追加できます。</p>'}${guest?.busy ? '<p>親が「メンバーと精算」を開いています。</p>' : ''}<div class="row acts">${guest ? '' : '<button data-a="members">メンバーと精算</button>'}<button class="main" data-a="start" ${ok && !guest?.busy ? '' : 'disabled'}>次のハンド</button></div>`;
 }
-const label = (o, verb) => amt >= o.max ? `オールイン ${o.max}` : `${verb} ${amt}`;
+const label = (o, verb) => amt >= o.max ? `オールイン ${k(o.max)}` : `${verb} ${k(amt)}`;
+const deepText = () => `最初の持ち点は ${k(s.cfg.start)}（${+(s.cfg.start / s.cfg.bb).toFixed(1)}BB）です。`;
 const url = () => location.href.split('#')[0] + '#r=' + room.code;
 function invite() {
   if (!room) return '';
@@ -165,13 +169,13 @@ function invite() {
 function setup() {
   const first = s.phase === 'setup';
   return `<div class="set"><h2>モード</h2><div class="row mode"><button data-a="cards" data-v="1" aria-pressed="${!!s.cfg.cards}">カードも配る<small>トランプなしで遊べる。勝敗も自動で判定</small></button><button data-a="cards" data-v="0" aria-pressed="${!s.cfg.cards}">チップだけ<small>手持ちのトランプで遊び、勝った人を選ぶ</small></button></div>${CAN && first ? `<div class="row mode" style="margin-top:8px"><button data-a="room" data-v="1" aria-pressed="${!!room}">各自のスマホ<small>全員が自分の画面で手札を見て操作する</small></button><button data-a="room" data-v="0" aria-pressed="${!room}">1台で回す<small>このスマホだけで全員分を操作する</small></button></div>` : ''}${invite()}<p class="hint">${first ? room ? 'このスマホが親です。遊んでいる間は、このページを開いたままにしてください。' : 'スマホを卓の真ん中に置き、自分の番になったら手に取って操作します。' : '収支は、いまの持ち点から受け取った点数の合計を引いたものです。'}</p>
-  <div class="cfg">${[['sb', 'SB'], ['bb', 'BB'], ['start', '最初の持ち点']].map(([k, t]) => `<label>${t}<input class="n" id="c-${k}" data-c="${k}" inputmode="numeric" value="${s.cfg[k]}"></label>`).join('')}</div>
+  <div class="cfg">${[['sb', 'SB'], ['bb', 'BB'], ['start', '最初の持ち点']].map(([k, t]) => `<label>${t}<input class="n" id="c-${k}" data-c="${k}" inputmode="numeric" value="${s.cfg[k]}"></label>`).join('')}</div><p class="hint" id="deep">${deepText()}</p>
   <h2>メンバー（座っている順に時計回り）</h2>` +
   s.players.map((p, i) => {
     const d = p.stack - p.bought;
     return `<div class="pl"><button data-a="up" data-v="${i}" aria-label="${esc(p.name)}を1つ上へ" ${i ? '' : 'disabled'}>↑</button><input id="p-${p.id}" data-p="${p.id}" maxlength="12" aria-label="名前" value="${esc(p.name)}">` +
       (first ? `<button data-a="del" data-v="${i}" ${(room ? p.id !== room.me : s.players.length > 2) ? '' : 'disabled'}>${room && p.id === room.me ? '自分' : '外す'}</button>`
-        : `<button data-a="sit" data-v="${i}" aria-pressed="${p.sit}">休み</button><div class="sub"><span>持ち点 <b>${p.stack}</b>　収支 <b>${d > 0 ? '+' : ''}${d}</b></span><button data-a="buy" data-v="${i}">＋${s.cfg.start}点</button></div>`) + '</div>';
+        : `<button data-a="sit" data-v="${i}" aria-pressed="${p.sit}">休み</button><div class="sub"><span>持ち点 <b>${k(p.stack)}</b>　収支 <b>${d > 0 ? '+' : ''}${k(d)}</b></span><button data-a="buy" data-v="${i}">＋${k(s.cfg.start)}</button></div>`) + '</div>';
   }).join('') +
   (room ? '' : `<button data-a="add" class="go" ${s.players.length < 10 ? '' : 'disabled'}>人を追加（10人まで）</button>`) +
   (first ? `<p class="hint">一番上の人が最初のディーラーです。</p><button class="main go" data-a="start" ${s.players.length > 1 ? '' : 'disabled'}>${s.players.length > 1 ? '始める' : 'ほかの人を待っています'}</button>`
@@ -211,7 +215,7 @@ function draw() {
   if (home) { $('info').textContent = ''; banner(''); paint(homeView()); save(); push(); return; }
   if (guest && (!s || !guest.me || !guest.link || guest.end || s.phase === 'setup')) { $('info').textContent = ''; banner(''); return paint(lobby()); }
   banner(guest && !guest.up ? '接続が切れました。つなぎ直しています…' : room && !link?.ready ? '通信の準備中です…' : '');
-  $('info').textContent = s.phase === 'setup' || members ? '' : `${s.hand}ハンド目　${s.cfg.sb}/${s.cfg.bb}　${s.board ? 'カードも配る' : 'チップだけ'}`;
+  $('info').textContent = s.phase === 'setup' || members ? '' : `${s.hand}ハンド目　${s.cfg.sb}/${s.cfg.bb}`;
   $('undo').disabled = !hist.length;
   paint(s.phase === 'setup' || members ? setup() : table() + `<div id="ctl">${controls()}</div>`);
   save(); push();
@@ -227,7 +231,7 @@ const DO = {
   home() { home = true; sure = open = false; }, resume() { home = sure = false; },
   fresh() {
     if (!sure) { sure = true; return; }
-    const cfg = s.cfg, names = room ? null : s.players.map(p => p.name);
+    const cfg = s.cfg.old ? { ...BASE, cards: s.cfg.cards } : s.cfg, names = room ? null : s.players.map(p => p.name);
     link?.close(); link = room = null; sent = {}; hist = []; home = members = false; tick++;
     s = E.create(names || fresh().players.map(p => p.name), cfg); reset();
   },
@@ -332,22 +336,29 @@ addEventListener('blur', () => peek(false));
 document.addEventListener('contextmenu', e => { if (e.target.closest('#peek')) e.preventDefault(); });
 document.addEventListener('keydown', e => { if (e.target.id === 'peek' && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); if (!e.repeat) peek(true); } });
 document.addEventListener('keyup', () => peek(false));
-const int = t => parseInt(String(t).normalize('NFKC').replace(/\D/g, ''), 10) || 0;
+// 「2.5K」のような入力も受け付ける
+const int = t => {
+  const x = String(t).normalize('NFKC').trim(), m = x.match(/^([\d,]*\.?\d+)\s*k$/i);
+  return m ? Math.round(m[1].replace(/,/g, '') * 1000) : parseInt(x.replace(/\D/g, ''), 10) || 0;
+};
 document.addEventListener('input', e => {
   const t = e.target;
   if (t.id === 'amt') { amt = int(t.value); $('raise').textContent = label(E.options(s), s.cur ? 'レイズ' : 'ベット'); }
   if (t.dataset.p) { s.players.find(p => p.id === +t.dataset.p).name = t.value.trim() || '名無し'; save(); push(); }
 });
 document.addEventListener('change', e => {
-  const t = e.target, k = t.dataset.c;
+  const t = e.target, key = t.dataset.c;
   if (t.id === 'amt') { const o = E.options(s); amt = Math.max(o.min, Math.min(o.max, amt)); t.value = amt; $('raise').textContent = label(o, s.cur ? 'レイズ' : 'ベット'); }
-  if (k) {
-    const c = s.cfg; c[k] = Math.max(1, Math.min(1e6, int(t.value)));
-    if (k === 'sb') c.bb = Math.max(c.bb, c.sb); else c.sb = Math.min(c.sb, c.bb);
+  if (key) {
+    const c = s.cfg, deep = c.start / c.bb; delete c.old; c[key] = Math.max(1, Math.min(1e6, int(t.value)));
+    if (key === 'sb') c.bb = Math.max(c.bb, c.sb); else c.sb = Math.min(c.sb, c.bb);
+    // 始める前にブラインドを変えたら、持ち点はBB換算を保つ
+    if (s.phase === 'setup' && key !== 'start') c.start = Math.max(1, Math.round(c.bb * deep));
     if (s.phase === 'setup') for (const p of s.players) p.stack = p.bought = c.start;
     // 描き直すと押しかけのボタンが消えるので、値だけ直す
     for (const i of ['sb', 'bb', 'start']) $('c-' + i).value = c[i];
-    for (const b of document.querySelectorAll('[data-a=buy]')) b.textContent = `＋${c.start}点`;
+    $('deep').textContent = deepText();
+    for (const b of document.querySelectorAll('[data-a=buy]')) b.textContent = `＋${k(c.start)}`;
     save(); push();
   }
 });
@@ -366,6 +377,10 @@ function boot(d) {
   if (!d?.s) { try { d = JSON.parse(localStorage.getItem(KEY)); } catch {} }
   if (d?.s?.players) { s = d.s; hist = d.hist || []; members = !!d.members; } else s = fresh();
   s.cfg.cards ??= false;
+  // 前の初期値（1/2・200点）のまま保存された端末は、新しい初期値に合わせる。対局中なら次に始めるときから
+  if (d?.s && d.v !== 2 && s.cfg.sb === 1 && s.cfg.bb === 2 && s.cfg.start === 200) {
+    if (s.phase === 'setup') { Object.assign(s.cfg, BASE); for (const p of s.players) p.stack = p.bought = BASE.start; hist = []; } else s.cfg.old = true;
+  }
   if (CAN && d?.room) { room = d.room; tick = Date.now(); host(); }
   reset(); draw();
 }
