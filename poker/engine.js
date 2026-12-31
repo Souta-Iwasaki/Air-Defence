@@ -125,8 +125,20 @@
     for (const p of s.players) { p.bet = 0; p.total = 0; }
   }
   function add(s, name) { s.players.push(player(s.nextId++, name, s.cfg.start)); }
+  // リバイ: 持ち点が0の人に最初の持ち点を足す。上限は cfg.re（-1 は無制限、0 はなし）
+  const rebuysLeft = (s, p) => { const m = s.cfg.re ?? -1; return m < 0 ? Infinity : Math.max(0, m - (p.re || 0)); };
+  const canRebuy = (s, p) => p.stack === 0 && !p.want && rebuysLeft(s, p) > 0 && (s.phase === 'over' || (s.phase !== 'setup' && !p.in));
+  function buy(s, p) { p.stack += s.cfg.start; p.bought += s.cfg.start; p.re = (p.re || 0) + 1; p.want = false; }
+  // ハンドの途中なら予約だけして、終わったときに settle で足す
+  function rebuy(s, id) {
+    const p = s.players.find(q => q.id === id);
+    if (!p || !canRebuy(s, p)) return false;
+    if (s.phase === 'over') buy(s, p); else p.want = true;
+    return true;
+  }
+  function settle(s) { if (s.phase === 'over') for (const p of s.players) if (p.want) { p.want = false; if (canRebuy(s, p)) buy(s, p); } }
   const potTotal = s => sum(s.players, p => p.total);
 
-  const E = { create, start, act, options, pots, award, add, board, winners, potTotal, ready };
+  const E = { create, start, act, options, pots, award, add, board, winners, rebuysLeft, canRebuy, buy, rebuy, settle, potTotal, ready };
   if (typeof module !== 'undefined') module.exports = E; else root.Engine = E;
 })(this);
