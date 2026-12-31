@@ -3,11 +3,13 @@
   const ID = 'pokerchip-kakari-', ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   const rnd = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), x => ABC[x % ABC.length]).join('');
 
-  // id の人に送る状態。他人の手札と、まだ開いていない共有カードは入れない
+  // そのハンドで降りた人は、残っている人の手札を見てよい（途中参加や0点で見ているだけの人は不可）
+  const canSee = (s, id) => { const p = s.players.find(q => q.id === id); return !!p && p.in && p.folded; };
+  // id の人に送る状態。見てはいけない手札と、まだ開いていない共有カードは入れない
   function viewFor(s, id, board) {
     const v = JSON.parse(JSON.stringify(s));
     v.board = s.board && board;
-    for (const p of v.players) if (p.id !== id && !(s.shown && p.in && !p.folded)) p.cards = null;
+    for (const p of v.players) if (p.id !== id && !((s.shown || canSee(s, id)) && p.in && !p.folded)) p.cards = null;
     return v;
   }
   // 受け取った文字から、画面を壊す記号を除く
@@ -97,6 +99,6 @@
   }
   function qr(text) { const q = root.qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ cellSize: 4, margin: 12, scalable: true }); }
 
-  const N = { rnd, viewFor, host, join, load, qr };
+  const N = { rnd, canSee, viewFor, host, join, load, qr };
   if (typeof module !== 'undefined') module.exports = N; else root.Net = N;
 })(typeof window === 'undefined' ? globalThis : window);

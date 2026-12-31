@@ -77,7 +77,7 @@ fieldset{border:0;padding:0;margin:0 0 6px}legend{font-weight:800;padding:0 0 6p
 <main id="view" style="display:contents"></main>
 </div>
 <dialog id="ranks" aria-labelledby="ranks-t"><div class="rh"><h2 id="ranks-t">役の表（強い順）</h2><button data-a="shut">閉じる</button></div><ol id="ranks-l"></ol><p>同じ役なら数字の大きいほうが勝ち（Aが最強）。マークに強弱はありません。</p></dialog>
-<script src="cards.js?v=7"></script><script src="engine.js?v=7"></script><script src="net.js?v=7"></script><script src="sound.js?v=7"></script>
+<script src="cards.js?v=8"></script><script src="engine.js?v=8"></script><script src="net.js?v=8"></script><script src="sound.js?v=8"></script>
 <script>
 {
 const E = Engine, C = Cards, KEY = 'poker-chip-v1', $ = i => document.getElementById(i);
@@ -137,18 +137,19 @@ function pile(x) {
 const online = id => !room && !guest ? true : room ? id === room.me || Object.keys(room.seats).some(k => room.seats[k] === id && link?.online(k)) : guest.on.includes(id);
 function table() {
   const n = s.players.length, at = Math.max(0, s.players.findIndex(p => p.id === myId())), won = Object.fromEntries(s.result.map(r => [r.id, r.amount])), pot = E.potTotal(s);
+  const spy = !!s.board && Net.canSee(s, myId()), tall = s.board && (s.shown || spy);
   const seats = s.players.map((p, i) => {
     const a = Math.PI / 2 + (i - at) * 2 * Math.PI / n;
     const out = s.phase === 'over' ? !p.in : !p.in || p.folded;
-    const face = s.shown && p.cards && !p.folded; // ショーダウンで手札を見せている人
+    const face = (s.shown || spy) && p.cards && !p.folded; // 手札を見せてよい人
     const note = s.phase === 'over' && won[p.id] ? `<i class="bet">+${k(won[p.id])}</i>` : p.bet ? `${esc(p.last)}<i class="bet">${k(p.bet)}</i>` : esc(!online(p.id) && s.phase !== 'show' ? '接続切れ' : p.in ? p.last : p.sit ? '休み' : p.want ? 'リバイ予約' : p.stack ? '次から' : '0点');
-    return `<div class="seat${i === s.btn ? ' btn' : ''}${i === s.turn ? ' on' : ''}${out ? ' out' : ''}" style="left:calc(50% + ${(Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** .5).toFixed(3)}*(50% - 43px));top:calc(50% + ${Math.sin(a).toFixed(3)}*(50% - ${s.shown && s.board ? 46 : 34}px))">${i === s.btn ? '<span class="d">D</span>' : ''}<b>${esc(p.name)}</b><strong>${k(p.stack)}</strong>${face && !note.startsWith('<i') ? '' : `<small${face ? ' class="no"' : ''}>${note}</small>`}${face ? `<div class="bd">${p.cards.map(card).join('')}</div><em>${hand(p).replace('ストレートフラッシュ', 'ストフラ')}</em>` : ''}</div>`;
+    return `<div class="seat${i === s.btn ? ' btn' : ''}${i === s.turn ? ' on' : ''}${out ? ' out' : ''}" style="left:calc(50% + ${(Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** .5).toFixed(3)}*(50% - 43px));top:calc(50% + ${Math.sin(a).toFixed(3)}*(50% - ${tall ? 46 : 34}px))">${i === s.btn ? '<span class="d">D</span>' : ''}<b>${esc(p.name)}</b><strong>${k(p.stack)}</strong>${face && s.phase === 'play' ? p.bet ? `<small class="no"><i class="bet">${k(p.bet)}</i></small>` : '' : face && !note.startsWith('<i') ? '' : `<small${face ? ' class="no"' : ''}>${note}</small>`}${face ? `<div class="bd">${p.cards.map(card).join('')}</div><em>${hand(p).replace('ストレートフラッシュ', 'ストフラ')}</em>` : ''}</div>`;
   }).join('');
   const bd = s.board ? `<div class="bd">${E.board(s).map(card).join('')}${'<span class="k e"></span>'.repeat(5 - E.board(s).length)}</div>` : '';
   const mid = s.phase === 'over'
     ? `<div class="pile">${pile(s.result.reduce((t, r) => t + r.amount, 0))}</div><p class="st">ハンド終了</p>`
     : `<div class="pile">${pile(pot)}</div><p>ポット</p><div class="pot">${k(pot)}</div><p class="st">${s.phase === 'show' ? 'ショーダウン' : STREET[s.street]}</p>`;
-  return `<div id="table" style="--h:${s.shown && s.board ? 430 : n > 6 ? 350 : 300}px"><div class="felt"></div><div id="mid">${mid}${bd}</div>${seats}</div>`;
+  return `<div id="table" style="--h:${tall ? 430 : n > 6 ? 350 : 300}px"><div class="felt"></div><div id="mid">${mid}${bd}</div>${seats}</div>`;
 }
 const peekBack = back + back + '<span>押している間だけ見える</span>';
 // 各自のスマホのとき: 自分の手札。タップで表と裏を切り替える
@@ -172,7 +173,7 @@ function rebuys() {
 function controls() {
   const solo = !room && !guest;
   if (s.phase === 'play' && !solo && s.players[s.turn].id !== myId() && !proxy)
-    return `<div class="top"><p class="who">${esc(s.players[s.turn].name)}の番です</p>${mine()}</div>${room ? '<button data-a="proxy">この人の代わりに操作する</button>' : ''}${rebuys()}`;
+    return `<div class="top"><p class="who">${esc(s.players[s.turn].name)}の番です</p>${mine()}</div>${s.board && Net.canSee(s, myId()) ? '<p>フォールドしたので、残っている人の手札が見えています。</p>' : ''}${room ? '<button data-a="proxy">この人の代わりに操作する</button>' : ''}${rebuys()}`;
   if (s.phase === 'play') {
     const p = s.players[s.turn], o = E.options(s), pot = E.potTotal(s);
     // ベットはポットの割合、レイズは相手のベット額の倍率（合計額）
