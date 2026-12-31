@@ -3,8 +3,8 @@
   const ID = 'pokerchip-kakari-', ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   const rnd = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), x => ABC[x % ABC.length]).join('');
 
-  // そのハンドで降りた人は、残っている人の手札を見てよい（途中参加や0点で見ているだけの人は不可）
-  const canSee = (s, id) => { const p = s.players.find(q => q.id === id); return !!p && p.in && p.folded; };
+  // そのハンドで降りた人は、残っている人の手札を見てよい。0点でリバイ待ちの人も同じ（持ち点があって次を待つだけの途中参加の人は不可）
+  const canSee = (s, id) => { const p = s.players.find(q => q.id === id); return !!p && (p.in ? p.folded : p.stack === 0); };
   // id の人に送る状態。見てはいけない手札と、まだ開いていない共有カードは入れない
   function viewFor(s, id, board) {
     const v = JSON.parse(JSON.stringify(s));

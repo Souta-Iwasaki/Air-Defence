@@ -77,7 +77,7 @@ fieldset{border:0;padding:0;margin:0 0 6px}legend{font-weight:800;padding:0 0 6p
 <main id="view" style="display:contents"></main>
 </div>
 <dialog id="ranks" aria-labelledby="ranks-t"><div class="rh"><h2 id="ranks-t">役の表（強い順）</h2><button data-a="shut">閉じる</button></div><ol id="ranks-l"></ol><p>同じ役なら数字の大きいほうが勝ち（Aが最強）。マークに強弱はありません。</p></dialog>
-<script src="cards.js?v=8"></script><script src="engine.js?v=8"></script><script src="net.js?v=8"></script><script src="sound.js?v=8"></script>
+<script src="cards.js?v=9"></script><script src="engine.js?v=9"></script><script src="net.js?v=9"></script><script src="sound.js?v=9"></script>
 <script>
 {
 const E = Engine, C = Cards, KEY = 'poker-chip-v1', $ = i => document.getElementById(i);
@@ -173,7 +173,7 @@ function rebuys() {
 function controls() {
   const solo = !room && !guest;
   if (s.phase === 'play' && !solo && s.players[s.turn].id !== myId() && !proxy)
-    return `<div class="top"><p class="who">${esc(s.players[s.turn].name)}の番です</p>${mine()}</div>${s.board && Net.canSee(s, myId()) ? '<p>フォールドしたので、残っている人の手札が見えています。</p>' : ''}${room ? '<button data-a="proxy">この人の代わりに操作する</button>' : ''}${rebuys()}`;
+    return `<div class="top"><p class="who">${esc(s.players[s.turn].name)}の番です</p>${mine()}</div>${s.board && Net.canSee(s, myId()) ? `<p>${byId(myId()).in ? 'フォールドしたので' : 'このハンドには入っていないので'}、残っている人の手札が見えています。</p>` : ''}${room ? '<button data-a="proxy">この人の代わりに操作する</button>' : ''}${rebuys()}`;
   if (s.phase === 'play') {
     const p = s.players[s.turn], o = E.options(s), pot = E.potTotal(s);
     // ベットはポットの割合、レイズは相手のベット額の倍率（合計額）
