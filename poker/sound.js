@@ -26,7 +26,7 @@
       // ゆっくりめくるカードは、太鼓の後に開く音
       const flop = a.open < 3; // 3枚は束を返してから横に広げる
       if (flop) out.push(['flip', .2, 1], ['slide', .5, 1]);
-      if (b.slow === b.open - 1) out.push(['roll', flop ? 1.5 : .5, .7], ['flip', flop ? 3 : 2, 1]); else if (!flop) out.push(['flip', .1, 1]);
+      if (b.slow === b.open - 1) out.push(['roll', flop ? 1.5 : .5, .7], ['flip', flop ? 2.9 : 1.9, 1]); else if (!flop) out.push(['flip', .1, 1]);
     }
     if (b.phase === 'over' && a.phase !== 'over') out.push([me == null || b.won.includes(me) ? 'win' : 'collect', opened ? 1 : .2, 1]);
     turn(out.length ? .6 : 0);

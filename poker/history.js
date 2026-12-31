@@ -8,7 +8,7 @@
     if (s.phase !== 'over' || !s.log) return null;
     const won = Object.fromEntries(s.result.map(r => [r.id, r.amount]));
     return { at: s.log.at, gid: s.log.gid, old: s.log.old, hand: s.hand, sb: s.cfg.sb, bb: s.cfg.bb, me, shown: !!s.shown, cards: !!s.board, board: s.board ? open : [], acts: s.log.acts,
-      ps: s.log.ps.map(([id, st]) => { const p = s.players.find(q => q.id === id); return { id, st, name: p?.name || '抜けた人', folded: !!p?.folded, won: won[id] || 0, cards: p?.cards && see(p) ? p.cards : null }; }) };
+      ps: s.log.ps.map(([id, st]) => { const p = s.players.find(q => q.id === id); return { id, st, name: p ? p.name + (p.cpu ? `［CPU・${'弱中強'[p.cpu - 1]}］` : '') : '抜けた人', folded: !!p?.folded, won: won[id] || 0, cards: p?.cards && see(p) ? p.cards : null }; }) };
   }
 
   // ボタンから見た位置の名前。ps はボタンの人が先頭

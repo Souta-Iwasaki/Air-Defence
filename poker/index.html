@@ -89,20 +89,22 @@ fieldset{border:0;padding:0;margin:0 0 6px}legend{font-weight:800;padding:0 0 6p
 /* 3枚: 1枚目の場所に重ねた束を表に返して、横に広げる */
 .fan{animation:fan 1s var(--d) both}.fan::before{animation:off20 1s var(--d) both}
 @keyframes fan{0%{transform:translateX(calc(var(--i)*-27px)) rotateY(180deg)}20%{transform:translateX(calc(var(--i)*-27px)) rotateY(90deg) scale(1.15)}40%{transform:translateX(calc(var(--i)*-27px));animation-timing-function:cubic-bezier(.2,.8,.2,1)}100%{transform:none}}@keyframes off20{0%,19%{opacity:1}20%,100%{opacity:0}}
-/* 勝負どころ: 大きくして、手前の端から奥へめくる。マークが先、数字が最後に見える */
-.peel{animation:big 2.8s var(--d) both;z-index:3}.peel::before{animation:lift 2.8s var(--d) both}
-.peel::after{content:'';position:absolute;left:-1px;right:-1px;height:7px;border-radius:4px;background:linear-gradient(#8e97b5,#fff 45%,#d5daea 70%,#7d86a6);box-shadow:0 2px 4px #0007;animation:curl 2.8s var(--d) both}
-.fan.peel{animation:slip 1s var(--d) both,big 2.8s calc(var(--d) + 1s) forwards}.fan.peel::before,.fan.peel::after{animation-delay:calc(var(--d) + 1s)}.fan.peel::before{animation-name:lift;animation-duration:2.8s}
+/* 勝負どころ: 大きくして、左手前の角をつまんで右奥へめくる。動きの細かい値は foldCSS() が作る */
+.k.peel{background:none;animation:big 2.8s var(--d) both;z-index:3;filter:drop-shadow(0 1px 2px #0008)}.k.peel::before{content:none}
+.gp{position:absolute;inset:0;transform-origin:0 0;animation:fold-g 2.8s linear var(--d) both}
+.bk{position:absolute;inset:0;border:2px solid #fff;border-radius:5px;background:repeating-linear-gradient(45deg,#e4263a 0 5px,#fff 5px 8px);animation:fold-b 2.8s linear var(--d) both}
+.fc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:5px;background:#fff;transform-origin:0 0;animation:fold-f 2.8s linear var(--d) both}
+.fc::after{content:'';position:absolute;left:0;top:0;width:90px;height:13px;margin:0 0 0 -45px;transform-origin:45px 0;background:linear-gradient(#0008,#0002 22%,#fff9 45%,#0000);animation:fold-s 2.8s linear var(--d) both}
+.fan.k.peel{animation:slip 1s var(--d) both,big 2.8s calc(var(--d) + 1s) forwards}.fan.peel .gp,.fan.peel .bk,.fan.peel .fc,.fan.peel .fc::after{animation-delay:calc(var(--d) + 1s)}
 @keyframes slip{0%,40%{transform:translateX(calc(var(--i)*-27px));animation-timing-function:cubic-bezier(.2,.8,.2,1)}100%{transform:none}}
 @keyframes big{0%{transform:none}10%,86%{transform:scale(2.4)}100%{transform:none}}
-@keyframes lift{0%,14%{clip-path:inset(0)}34%{clip-path:inset(0 0 26% 0)}42%{clip-path:inset(0 0 22% 0)}58%{clip-path:inset(0 0 48% 0)}64%{clip-path:inset(0 0 46% 0)}76%,100%{clip-path:inset(0 0 100% 0)}}
-@keyframes curl{0%,13%{bottom:-3px;opacity:0}15%{bottom:-3px;opacity:1}34%{bottom:calc(26% - 3px)}42%{bottom:calc(22% - 3px)}58%{bottom:calc(48% - 3px)}64%{bottom:calc(46% - 3px)}75%{bottom:calc(98% - 3px);opacity:1}77%,100%{bottom:100%;opacity:0}}
 .seat.lead{border-color:#ffc933;box-shadow:0 0 0 3px #ffc933,0 0 18px #ffc933aa}.seat.lead em{color:#ffc933}.k.win{box-shadow:0 0 0 3px #ffc933}.seat .k.win{box-shadow:0 0 0 2px #ffc933}.k.dull{opacity:.45}
-@media (prefers-reduced-motion:reduce){.k.fl,.k.fl::before,.k.fl::after{animation:none}.fl::before,.fl::after{opacity:0}}
+@media (prefers-reduced-motion:reduce){.k.fl,.k.fl::before,.k.fl::after{animation:none}.fl::before,.fl::after{opacity:0}.k.peel *,.k.peel .fc::after{animation:none}.bk,.fc::after{display:none}}
 .eq{pointer-events:none;position:absolute;top:-16px;right:-12px;z-index:1;padding:0 7px;border-radius:11px;background:#fff;color:var(--dark);border:1px solid var(--dark);font:700 16px/21px var(--num);white-space:nowrap}.eq.hi{background:#ffc933}.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .outs{min-height:62px;display:grid;gap:6px;align-content:start}.outs div{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.outs b{flex:none;margin-right:2px;font-size:14px;line-height:1.3}.outs span{padding:0 6px;border-radius:6px;background:#fff;color:var(--dark);font:700 17px/24px var(--num);white-space:nowrap}.outs u{text-decoration:none;font-size:15px;margin-left:1px}.outs u.r{color:#d3152b}.outs small{font-size:13px;margin-left:4px;color:var(--dim)}
 #hist select,#hist textarea{width:100%;font:inherit;font-size:16px;color:#fff;background:var(--dark);border:2px solid #4a69b8;border-radius:10px;padding:8px 10px}#hist select{min-height:44px}#hist textarea{display:block;margin:8px 0;font-size:13px;line-height:1.5;resize:none;height:min(38vh,300px)}#hist>button{width:100%;margin-top:8px}#ask h2{font-size:18px;margin:14px 0 6px}#ask p{margin:0 0 12px;color:#fff}.set>button[data-a=hist]{width:100%}
 .end button:not(.main){font-size:15px;line-height:1.25;word-break:keep-all}.end .main{flex-grow:1.3}
+.lv{margin-left:4px;padding:0 4px;border-radius:5px;background:#4a69b8;color:#fff;font-style:normal;font-size:11px}.lvs{flex-wrap:nowrap!important}.pl .lvs span{flex:0 0 auto}.lvs button{flex:1 1 0;padding:6px 2px;white-space:nowrap}.lvs [aria-pressed=true]::before{content:none}
 </style></head><body>
 <div id="app">
 <header><div><h1 id="title">ポーカーチップ係</h1><p id="info"></p></div><button id="snd" data-a="sound" aria-label="効果音" aria-pressed="true"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9z" fill="currentColor"/><path class="on" d="M15.5 8.5a5 5 0 010 7M18 6a8.500 8.500 0 010 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="off" d="M16 9l6 6M22 9l-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><button data-a="ranks" aria-haspopup="dialog">役の表</button><button id="home" data-a="home">ホーム</button><button id="undo" data-a="undo">1つ戻す</button></header>
@@ -112,10 +114,10 @@ fieldset{border:0;padding:0;margin:0 0 6px}legend{font-weight:800;padding:0 0 6p
 </div>
 <dialog id="ranks" aria-labelledby="ranks-t"><div class="rh"><h2 id="ranks-t">役の表（強い順）</h2><button data-a="shut">閉じる</button></div><ol id="ranks-l"></ol><p>同じ役なら数字の大きいほうが勝ち（Aが最強）。マークに強弱はありません。</p></dialog>
 <dialog id="chat" aria-labelledby="chat-t"><div class="rh"><h2 id="chat-t">チャット</h2><button data-a="shut">閉じる</button></div><p id="chat-n" class="now" role="status" hidden></p><div id="chat-l" role="log" tabindex="0" aria-label="メッセージ"></div><form><input id="chat-i" maxlength="60" autocomplete="off" enterkeyhint="send" aria-label="メッセージを入力"><button class="main">送る</button></form></dialog>
-<dialog id="hist" aria-labelledby="hist-t"><div class="rh"><h2 id="hist-t">ハンド履歴</h2><button data-a="shut">閉じる</button></div><select id="h-s" aria-label="ハンドを選ぶ"></select><textarea id="h-t" readonly rows="12" aria-label="履歴の文章"></textarea><button id="h-q" data-a="histask" aria-pressed="true">AIへの質問文も付ける</button><button class="main" data-a="histcopy" data-v="1">このハンドをコピー</button><button data-a="histcopy" data-v="10" id="h-m"></button><p>この端末に残っている新しい100件です。見えていなかった手札は入りません。</p></dialog>
+<dialog id="hist" aria-labelledby="hist-t"><div class="rh"><h2 id="hist-t">ハンド履歴</h2><button data-a="shut">閉じる</button></div><select id="h-s" aria-label="ハンドを選ぶ"></select><textarea id="h-t" readonly rows="12" aria-label="履歴の文章"></textarea><button id="h-q" data-a="histask" aria-pressed="true">AIへの質問文も付ける</button><button class="main" data-a="histcopy" data-v="1">このハンドをコピー</button><button data-a="histcopy" data-v="10" id="h-m"></button><button data-a="histcopy" data-v="100" id="h-all"></button><p>この端末に残っている新しい100件です。見えていなかった手札は入りません。</p></dialog>
 <dialog id="ask" aria-labelledby="ask-t"><h2 id="ask-t"></h2><p id="ask-p"></p><div class="row"><button data-a="refuse">断る</button><button class="main" data-a="take">引き受ける</button></div></dialog>
 <div id="says" aria-hidden="true"></div>
-<script src="cards.js?v=15"></script><script src="engine.js?v=15"></script><script src="net.js?v=15"></script><script src="sound.js?v=15"></script><script src="history.js?v=15"></script>
+<script src="cards.js?v=16"></script><script src="engine.js?v=16"></script><script src="net.js?v=16"></script><script src="sound.js?v=16"></script><script src="history.js?v=16"></script><script src="cpu.js?v=16"></script>
 <script>
 {
 const E = Engine, C = Cards, KEY = 'poker-chip-v1', $ = i => document.getElementById(i);
@@ -128,7 +130,28 @@ let s, hist = [], amt = 0, picks = [], members = false, sure = false;
 // room: 親のときだけ {code, seats: {端末の鍵: 席のid}, me}。guest: 子のときだけ {code, key, name, ...}
 let room = null, link = null, guest = null, tick = 0, proxy = false, open = false, home = false, heard = null, sent = {};
 const CAN = !window.claude && !/claude/.test(location.hostname) && !!window.RTCPeerConnection;
-const myId = () => room ? room.me : guest ? guest.me : null;
+// CPUの席は p.cpu に強さ（1弱 2中 3強）が入る。1台で人が1人だけなら、その人の画面として出す
+const cpus = () => s.players.filter(p => p.cpu);
+const lone = () => { if (room || guest || !s) return null; const h = s.players.filter(p => !p.cpu); return h.length === 1 && s.players.length > 1 ? h[0].id : null; };
+const myId = () => room ? room.me : guest ? guest.me : lone();
+const cpuTurn = () => s?.phase === 'play' && s.players[s.turn].cpu;
+function addCpu(lv) { let n = 1; while (s.players.some(p => p.name === 'CPU' + n)) n++; E.add(s, 'CPU' + n); s.players.at(-1).cpu = lv; s.cfg.cards = true; }
+// CPUの番なら、少し間をおいて動かす。親（1台ならこの端末）だけが行う。渡すのは、そのCPUに見えてよい情報だけ
+let brain = null;
+function think() {
+  if (guest || gone || members || !cpuTurn() || (home && !room)) { brain = null; return; }
+  const p = s.players[s.turn], now = Date.now();
+  if (brain?.tick !== tick) {
+    const quick = s.players.every(q => q.cpu || !q.in || q.folded), fresh = s.street && s.players.every(q => !q.acted);
+    brain = { tick, at: now + (quick ? 500 : 900) + Math.random() * (quick ? 300 : 900) + (fresh ? 900 : 0) };
+  }
+  if (now < brain.at) return;
+  const o = E.options(s); let a;
+  try { a = Cpu.decide(Net.viewFor(s, p.id, E.board(s)), p.id, p.cpu, o); } catch (e) { console.error(e); }
+  tick++; // 「1つ戻す」で人の操作の前まで戻れるように、履歴には積まない
+  if (!a || !E.act(s, ...a)) E.act(s, o.canCheck ? 'call' : 'fold');
+  reset(); draw();
+}
 
 const BASE = { sb: 100, bb: 200, start: 50000, re: -1 }; // 250BB、リバイ無制限
 const fresh = () => E.create(['Aさん', 'Bさん', 'Cさん', 'Dさん'], { ...BASE, cards: true });
@@ -143,7 +166,7 @@ const nextText = () => { const w = wait(); return w ? `あと${Math.ceil(w / 100
 // 持ち時間（各自のスマホのときだけ）。最後に触ってから limit 秒で、親が自動でフォールドかチェックにする
 let dead = 0, armed = null, warned = false, beat = Date.now(), touched = 0;
 const limit = () => room || guest?.timed ? s?.cfg.limit ?? 30 : 0;
-const ticking = () => s?.phase === 'play' && limit() > 0;
+const ticking = () => s?.phase === 'play' && limit() > 0 && !cpuTurn();
 const left = () => ticking() ? Math.max(0, dead - Date.now()) : 0;
 const leftText = () => ticking() ? `あと${Math.ceil(left() / 1000)}秒` : '';
 const myTurn = () => s?.phase === 'play' && s.players[s.turn].id === myId();
@@ -188,6 +211,26 @@ function reset() {
 const card = c => `<span class="k${(c & 3) % 3 ? ' r' : ''}">${'2 3 4 5 6 7 8 9 10 J Q K A'.split(' ')[c >> 2]}<u>${'♠♥♦♣'[c & 3]}\uFE0E</u></span>`;
 const back = '<span class="k b"></span>';
 // めくる演出。カードごとに、めくり始める時刻を覚えておく（描き直しても続きから動く）
+// カードを左手前の角から右奥へ折り返す動き。折り目より手前は裏返って表が見える。最後はまっすぐに直して置く
+(function foldCSS() {
+  const W = 25, H = 38, L = Math.hypot(W, H), ux = W / L, uy = -H / L, N = 56, r = x => +x.toFixed(3), P = p => p.map(q => q.map(x => r(x) + 'px').join(' ')).join(',');
+  const stops = [[0, 0], [.13, 0], [.32, .27], [.42, .23], [.58, .46], [.65, .43], [.82, 1], [1, 1]];
+  const at = t => { const i = Math.max(1, stops.findIndex(q => q[0] >= t)), [a, x] = stops[i - 1], [b, y] = stops[i], m = (t - a) / (b - a); return (x + (y - x) * m * m * (3 - 2 * m)) * L; };
+  // 四角のうち f が 0 以上の側。頂点の数をそろえる
+  const clip = f => { const q = [[0, 0], [W, 0], [W, H], [0, H]], o = []; q.forEach((a, i) => { const b = q[(i + 1) % 4], u = f(a), v = f(b); if (u >= 0) o.push(a); if (u * v < 0) o.push([a[0] + (b[0] - a[0]) * u / (u - v), a[1] + (b[1] - a[1]) * u / (u - v)]); }); if (!o.length) o.push([0, 0]); while (o.length < 6) o.push(o.at(-1)); return P(o); };
+  const g = [], b = [], f = [], sh = [], M = [1 - 2 * ux * ux, -2 * ux * uy, 2 * ux * uy, 2 * uy * uy - 1], turn = Math.atan2(M[1], M[0]);
+  for (let i = 0; i <= N; i++) {
+    const t = i / N, d = at(t), k = r(t * 100) + '%', e = [2 * d * ux, H + 2 * d * uy];
+    b.push(`${k}{clip-path:polygon(${clip(p => p[0] * ux + (p[1] - H) * uy - d)});opacity:${d >= L - .01 ? 0 : 1}}`);
+    f.push(`${k}{clip-path:polygon(${clip(p => d - (p[0] * ux - p[1] * uy))});transform:matrix(${[...M, ...e].map(r)})}`);
+    // 折り目に沿った影
+    sh.push(`${k}{transform:translate(${r(ux * d)}px,${r(-uy * d)}px) rotate(${r(Math.atan2(-uy, ux) * 180 / Math.PI + 90)}deg);opacity:${t > .8 ? r(Math.max(0, 1 - (t - .8) * 14)) : 1}}`);
+    const m = Math.min(1, Math.max(0, (t - .64) / .2)), q = m * m * (3 - 2 * m), a = -turn * q, c = [M[0] * W / 2 + M[2] * H / 2 + e[0], M[1] * W / 2 + M[3] * H / 2 + e[1]];
+    const to = [c[0] + (W / 2 - c[0]) * q, c[1] + (H / 2 - c[1]) * q], C = Math.cos(a), S = Math.sin(a);
+    g.push(`${k}{transform:matrix(${[C, S, -S, C, to[0] - C * c[0] + S * c[1], to[1] - S * c[0] - C * c[1]].map(r)})}`);
+  }
+  const st = document.createElement('style'); st.textContent = Object.entries({ g, b, f, s: sh }).map(([n, x]) => `@keyframes fold-${n}{${x.join('')}}`).join('\n'); document.head.append(st);
+})();
 const seen = new Map(); let seenHand = null, later = 0;
 const SPREAD = 1000, PEEL = 2800; // 3枚を広げる時間、ゆっくりめくる時間（ミリ秒。CSSと合わせる）
 const slow = i => s.phase === 'show' && i === s.slow;
@@ -200,7 +243,9 @@ function deal() {
 function flip(c, key, ms, wait = 0, cls = '', how = 'turn') {
   if (!seen.has(key)) seen.set(key, Date.now() + wait);
   const d = seen.get(key) - Date.now();
-  return card(c).replace('class="k', `${d + ms > 0 ? `style="--d:${d}ms;--i:${key}" ` : ''}class="k${d + ms > 0 ? ' fl ' + how : ''}${cls}`);
+  let h = card(c);
+  if (d + ms > 0 && how.includes('peel')) h = h.replace(/^(<[^>]*>)(.*)<\/span>$/, '$1<span class="gp"><i class="bk"></i><span class="fc">$2</span></span></span>');
+  return h.replace('class="k', `${d + ms > 0 ? `style="--d:${d}ms;--i:${key}" ` : ''}class="k${d + ms > 0 ? ' fl ' + how : ''}${cls}`);
 }
 // 役の名前は、めくり終わったカードだけで出す（先に結果が分からないように）
 const faceUp = () => s.phase === 'show' ? E.board(s).filter((c, i) => (seen.get(i) || 0) + spin(i) <= Date.now()) : E.board(s);
@@ -313,7 +358,7 @@ function recover(states, me) {
 const histText = r => Hist.text(r, c => C.name(C.score(c)));
 function histOpen() {
   $('h-s').innerHTML = logs.map((r, i) => { const me = r.ps.find(p => p.id === r.me); return `<option value="${i}">ハンド${r.hand}${me?.cards ? '　' + Hist.cards(me.cards) : ''}${me?.won ? '　勝ち' : me?.folded ? '　フォールド' : ''}${r.old ? '　（復元）' : ''}</option>`; }).join('');
-  const m = Math.min(10, logs.length); $('h-m').hidden = m < 2; $('h-m').dataset.v = m; $('h-m').textContent = `新しい${m}ハンドをまとめてコピー`;
+  const m = Math.min(10, logs.length); $('h-m').hidden = m < 2; $('h-m').dataset.v = m; $('h-m').textContent = m === logs.length ? `全部コピー（${m}ハンド）` : `新しい${m}ハンドをコピー`; $('h-all').hidden = logs.length <= m; $('h-all').textContent = `全部コピー（${logs.length}ハンド）`;
   $('h-t').value = histText(logs[0]); $('hist').showModal(); $('hist').scrollTop = 0; $('h-t').scrollTop = 0;
 }
 async function histCopy(n, b) {
@@ -360,7 +405,7 @@ function pile(x) {
   }
   return h;
 }
-const online = id => !room && !guest ? true : room ? id === room.me || Object.keys(room.seats).some(k => room.seats[k] === id && link?.online(k)) : guest.on.includes(id);
+const online = id => byId(id)?.cpu ? true : !room && !guest ? true : room ? id === room.me || Object.keys(room.seats).some(k => room.seats[k] === id && link?.online(k)) : guest.on.includes(id);
 const oddsMemo = new Map();
 function odds(live, bd) {
   const dead = s.players.filter(p => p.in && p.folded && p.cards).flatMap(p => p.cards), key = JSON.stringify([live.map(p => p.cards), bd, dead]);
@@ -394,7 +439,7 @@ function table() {
     const out = !p.in || (p.folded && (s.phase !== 'over' || tall)); // 手札を開いた後も、降りた人は薄く出す
     const face = (s.shown || spy) && p.in && p.cards; // 手札を見せてよい人
     const note = s.phase === 'over' && won[p.id] ? `<i class="bet">+${k(won[p.id])}</i>` : p.bet ? `${esc(p.last)}<i class="bet">${k(p.bet)}</i>` : esc(!online(p.id) && s.phase !== 'show' ? '接続切れ' : p.in ? p.last : p.sit ? '休み' : p.want ? 'リバイ予約' : p.stack ? '次から' : '0点');
-    return `<div data-id="${p.id}" class="seat${i === s.btn ? ' btn' : ''}${i === s.turn ? ' on' : ''}${out ? ' out' : ''}${top.includes(p) ? ' lead' : ''}" style="left:calc(50% + ${(Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** .5).toFixed(3)}*(50% - 43px));top:calc(50% + ${Math.sin(a).toFixed(3)}*(50% - ${tall ? 46 : 34}px))">${i === s.btn ? '<span class="d">D</span>' : ''}${eq?.has(p.id) ? `<span class="eq${eq.get(p.id).hi ? ' hi' : ''}"><span class="vh">勝率</span>${eq.get(p.id).t}</span>` : ''}<b>${esc(p.name)}</b><strong>${k(p.stack)}</strong>${face && s.phase === 'play' ? p.bet ? `<small class="no"><i class="bet">${k(p.bet)}</i></small>` : '' : face && !note.startsWith('<i') ? '' : `<small${face ? ' class="no"' : ''}>${note}</small>`}${face ? `<div class="bd">${p.cards.map((c, j) => flip(c, `p${p.id}-${j}`, 450, i * 120 + j * 90, top.includes(p) ? glow(c) : '')).join('')}</div><em>${hand(p).replace('ストレートフラッシュ', 'ストフラ')}</em>` : ''}</div>`;
+    return `<div data-id="${p.id}" class="seat${i === s.btn ? ' btn' : ''}${i === s.turn ? ' on' : ''}${out ? ' out' : ''}${top.includes(p) ? ' lead' : ''}" style="left:calc(50% + ${(Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** .5).toFixed(3)}*(50% - 43px));top:calc(50% + ${Math.sin(a).toFixed(3)}*(50% - ${tall ? 46 : 34}px))">${i === s.btn ? '<span class="d">D</span>' : ''}${eq?.has(p.id) ? `<span class="eq${eq.get(p.id).hi ? ' hi' : ''}"><span class="vh">勝率</span>${eq.get(p.id).t}</span>` : ''}<b>${esc(p.name)}${p.cpu ? `<i class="lv">${Cpu.LEVEL[p.cpu]}</i>` : ''}</b><strong>${k(p.stack)}</strong>${face && s.phase === 'play' ? p.bet ? `<small class="no"><i class="bet">${k(p.bet)}</i></small>` : '' : face && !note.startsWith('<i') ? '' : `<small${face ? ' class="no"' : ''}>${note}</small>`}${face ? `<div class="bd">${p.cards.map((c, j) => flip(c, `p${p.id}-${j}`, 450, i * 120 + j * 90, top.includes(p) ? glow(c) : '')).join('')}</div><em>${hand(p).replace('ストレートフラッシュ', 'ストフラ')}</em>` : ''}</div>`;
   }).join('');
   const bd = s.board ? `<div class="bd">${E.board(s).map((c, i) => flip(c, i, spin(i), 0, glow(c), i > 2 ? slow(i) ? 'peel' : 'turn' : slow(i) ? 'fan peel' : 'fan')).join('')}${'<span class="k e"></span>'.repeat(5 - E.board(s).length)}</div>` : '';
   const mid = s.phase === 'over'
@@ -411,7 +456,7 @@ function mine() {
 }
 // 持ち点が0の人の復帰。1台なら全員分、各自のスマホなら自分の分だけボタンを出す
 function rebuys() {
-  const zero = s.players.filter(p => p.stack === 0 && !p.sit && (s.phase === 'over' || !p.in)), solo = !room && !guest;
+  const zero = s.players.filter(p => p.stack === 0 && !p.sit && (s.phase === 'over' || !p.in) && !(p.cpu && E.rebuysLeft(s, p))), solo = !room && !guest && myId() == null;
   return zero.map(p => {
     const me = p.id === myId(), left = E.rebuysLeft(s, p), who = me ? 'あなた' : esc(p.name);
     if (p.want) return me ? '<p>リバイを受け付けました。次のハンドから入ります。</p>' : '';
@@ -422,9 +467,9 @@ function rebuys() {
   }).join('');
 }
 function controls() {
-  const solo = !room && !guest;
-  if (s.phase === 'play' && !solo && s.players[s.turn].id !== myId() && !proxy)
-    return `<div class="top"><p class="who">${esc(s.players[s.turn].name)}の番です<small id="left">${leftText()}</small></p>${mine()}</div>${outsView() || (s.board && Net.canSee(s, myId()) ? `<p>${byId(myId()).in ? 'フォールドしたので' : 'このハンドには入っていないので'}、みんなの手札が見えています。</p>` : '')}${room ? '<button data-a="proxy">この人の代わりに操作する</button>' : ''}${rebuys()}`;
+  const solo = !room && !guest && myId() == null;
+  if (cpuTurn() || s.phase === 'play' && !solo && s.players[s.turn].id !== myId() && !proxy)
+    return `<div class="top"><p class="who">${esc(s.players[s.turn].name)}の番です<small id="left">${leftText()}</small></p>${mine()}</div>${outsView() || (s.board && Net.canSee(s, myId()) ? `<p>${byId(myId()).in ? 'フォールドしたので' : 'このハンドには入っていないので'}、みんなの手札が見えています。</p>` : '')}${room && !cpuTurn() ? '<button data-a="proxy">この人の代わりに操作する</button>' : ''}${rebuys()}`;
   if (s.phase === 'play') {
     const p = s.players[s.turn], o = E.options(s), pot = E.potTotal(s);
     // ベットはポットの割合、レイズは相手のベット額の倍率（合計額）
@@ -449,7 +494,7 @@ function controls() {
       `<button class="main go" data-a="award" ${picks.every(x => x.length) ? '' : 'disabled'}>点数を配る</button>`;
   }
   const r = s.result.map(x => `${esc(s.players.find(p => p.id === x.id).name)} +${k(x.amount)}${s.shown && s.board ? `（${hand(byId(x.id))}）` : ''}`).join('、');
-  const ok = E.ready(s) > 1;
+  const ok = E.ready(s) + cpus().filter(p => !p.sit && E.canRebuy(s, p)).length > 1; // 0点のCPUは、次のハンドで自動でリバイする
   return `<p class="who">${r}</p>${ok ? '' : '<p>続けるには、点数のある人が2人必要です。リバイするか、「メンバーと精算」で人や点数を足してください。</p>'}${rebuys()}${guest?.busy ? '<p>親が「メンバーと精算」を開いています。</p>' : ''}<div class="row acts end">${logs.length ? '<button data-a="hist">ハンド履歴</button>' : ''}${guest ? '' : '<button data-a="members">メンバー<wbr>と精算</button>'}<button class="main" id="next" data-a="start" data-ok="${ok && !guest?.busy ? 1 : ''}" ${ok && !guest?.busy && !wait() ? '' : 'disabled'}>${nextText()}</button></div>`;
 }
 const label = (o, verb) => amt >= o.max ? `オールイン ${k(o.max)}` : `${verb} ${k(amt)}`;
@@ -460,9 +505,11 @@ function invite() {
   if (!link?.ready || !window.qrcode) return '<p class="hint">部屋を準備しています…</p>';
   return `<div class="link">${Net.qr(url())}<div><p>みんなのスマホでこのQRを読み取ると、下のメンバーに入ります。</p><button data-a="copy">リンクをコピー</button><a href="${esc(url())}" target="_blank" rel="noopener">${esc(url())}</a></div></div>`;
 }
+const playMode = () => room ? 1 : lone() != null ? 2 : 0;
+const levels = (base, now, who) => [1, 2, 3].map(l => `<button data-a="lv" data-v="${base + l}" aria-label="${esc(who)}を${Cpu.LEVEL[l]}にする" aria-pressed="${now === l}">${Cpu.LEVEL[l]}</button>`).join('');
 function setup() {
   const first = s.phase === 'setup';
-  return `<div class="set"><h2>モード</h2><div class="row mode"><button data-a="cards" data-v="1" aria-pressed="${!!s.cfg.cards}">カードも配る<small>トランプなしで遊べる。勝敗も自動で判定</small></button><button data-a="cards" data-v="0" aria-pressed="${!s.cfg.cards}">チップだけ<small>手持ちのトランプで遊び、勝った人を選ぶ</small></button></div>${CAN && first ? `<div class="row mode" style="margin-top:8px"><button data-a="room" data-v="1" aria-pressed="${!!room}">各自のスマホ<small>全員が自分の画面で手札を見て操作する</small></button><button data-a="room" data-v="0" aria-pressed="${!room}">1台で回す<small>このスマホだけで全員分を操作する</small></button></div>` : ''}${invite()}<p class="hint">${first ? room ? 'このスマホが親です。遊んでいる間は、このページを開いたままにしてください。' : 'スマホを卓の真ん中に置き、自分の番になったら手に取って操作します。' : '収支は、いまの持ち点から、最初の持ち点とリバイの合計を引いたものです。＋のボタンは、0点でない人にも足せます（リバイの回数に入ります）。'}</p>
+  return `<div class="set"><h2>モード</h2><div class="row mode"><button data-a="cards" data-v="1" aria-pressed="${!!s.cfg.cards}">カードも配る<small>トランプなしで遊べる。勝敗も自動で判定</small></button><button data-a="cards" data-v="0" aria-pressed="${!s.cfg.cards}" ${cpus().length ? 'disabled' : ''}>チップだけ<small>${cpus().length ? 'CPUがいるときは選べません' : '手持ちのトランプで遊び、勝った人を選ぶ'}</small></button></div>${first ? `<div class="row mode" style="margin-top:8px">${CAN ? `<button data-a="room" data-v="1" aria-pressed="${!!room}">各自のスマホ<small>全員が自分の画面で手札を見て操作する</small></button>` : ''}<button data-a="room" data-v="0" aria-pressed="${playMode() === 0}">1台で回す<small>このスマホだけで全員分を操作する</small></button><button data-a="room" data-v="2" aria-pressed="${playMode() === 2}" style="flex-basis:100%">CPUと対戦<small>ひとりで遊ぶ。強さは3段階</small></button></div>` : ''}${invite()}<p class="hint">${first ? room ? 'このスマホが親です。遊んでいる間は、このページを開いたままにしてください。' : lone() != null ? '自分の番になったら操作します。CPUは自動で進みます。' : 'スマホを卓の真ん中に置き、自分の番になったら手に取って操作します。' : '収支は、いまの持ち点から、最初の持ち点とリバイの合計を引いたものです。＋のボタンは、0点でない人にも足せます（リバイの回数に入ります）。'}</p>
   <div class="cfg">${[['sb', 'SB'], ['bb', 'BB'], ['start', '最初の持ち点']].map(([k, t]) => `<label>${t}<input class="n" id="c-${k}" data-c="${k}" inputmode="numeric" value="${s.cfg[k]}"></label>`).join('')}</div><p class="hint" id="deep">${deepText()}</p>
   <h2>リバイ</h2><div class="row re">${[[0, 'なし'], [1, '1回'], [2, '2回'], [3, '3回'], [-1, '無制限']].map(([v, t]) => `<button data-a="relimit" data-v="${v}" aria-pressed="${(s.cfg.re ?? -1) === v}">${t}</button>`).join('')}</div><p class="hint">持ち点が0になった人が、最初の持ち点をもう一度受け取れる回数です。</p>
   ${room ? `<h2>持ち時間</h2><div class="row re">${[[0, 'なし'], [15, '15秒'], [30, '30秒'], [60, '60秒'], [90, '90秒']].map(([v, t]) => `<button data-a="limit" data-v="${v}" aria-pressed="${limit() === v}">${t}</button>`).join('')}</div><p class="hint">自分の番に、この時間だけ画面を触らないと自動でフォールドします。チェックできるときはチェックになります。</p>` : ''}
@@ -470,11 +517,13 @@ function setup() {
   s.players.map((p, i) => {
     const d = p.stack - p.bought;
     return `<div class="pl"><button data-a="up" data-v="${i}" aria-label="${esc(p.name)}を1つ上へ" ${i ? '' : 'disabled'}>↑</button><input id="p-${p.id}" data-p="${p.id}" maxlength="12" aria-label="名前" value="${esc(p.name)}">` +
-      (first ? `<button data-a="del" data-v="${i}" ${(room ? p.id !== room.me : s.players.length > 2) ? '' : 'disabled'}>${room && p.id === room.me ? '自分' : '外す'}</button>`
-        : `<button data-a="sit" data-v="${i}" aria-pressed="${p.sit}">休み</button><div class="sub"><span>持ち点 <b>${k(p.stack)}</b>　収支 <b>${d > 0 ? '+' : ''}${k(d)}</b>${p.re ? `　リバイ${p.re}回` : ''}</span><button data-a="buy" data-v="${i}">＋${k(s.cfg.start)}</button>${room && p.id !== room.me && keyOf(p.id) ? `<button data-a="ask" data-v="${p.id}" ${asked === p.id ? 'disabled' : ''}>${asked === p.id ? '返事待ち…' : '親を任せる'}</button>` : ''}</div>`) + '</div>';
+      (first ? `<button data-a="del" data-v="${i}" ${(room ? p.id !== room.me : s.players.length > 2 && (p.cpu || s.players.some(q => q !== p && !q.cpu))) ? '' : 'disabled'}>${room && p.id === room.me ? '自分' : '外す'}</button>`
+        : `<button data-a="sit" data-v="${i}" aria-pressed="${p.sit}">休み</button><div class="sub"><span>持ち点 <b>${k(p.stack)}</b>　収支 <b>${d > 0 ? '+' : ''}${k(d)}</b>${p.re ? `　リバイ${p.re}回` : ''}</span><button data-a="buy" data-v="${i}">＋${k(s.cfg.start)}</button>${room && p.id !== room.me && keyOf(p.id) ? `<button data-a="ask" data-v="${p.id}" ${asked === p.id ? 'disabled' : ''}>${asked === p.id ? '返事待ち…' : '親を任せる'}</button>` : ''}</div>`) + (p.cpu ? `<div class="sub lvs"><span>強さ</span>${levels(p.id * 10, p.cpu, p.name)}</div>` : '') + '</div>';
   }).join('') +
+  (cpus().length > 1 ? `<div class="pl"><div class="sub lvs" style="grid-column:1/-1"><span>CPU全員</span>${levels(0, cpus().every(p => p.cpu === cpus()[0].cpu) ? cpus()[0].cpu : 0, 'CPU全員')}</div></div>` : '') +
+  `<button data-a="cpu" class="go" ${s.players.length < 10 ? '' : 'disabled'}>CPUを追加</button>` +
   (room ? '' : `<button data-a="add" class="go" ${s.players.length < 10 ? '' : 'disabled'}>人を追加（10人まで）</button>`) +
-  (first ? `<p class="hint">一番上の人が最初のディーラーです。</p><button class="main go" data-a="start" ${s.players.length > 1 ? '' : 'disabled'}>${s.players.length > 1 ? '始める' : 'ほかの人を待っています'}</button><p></p>${histButton()}`
+  (first ? `<p class="hint">一番上の人が最初のディーラーです。</p><button class="main go" data-a="start" ${s.players.length > 1 ? '' : 'disabled'}>${s.players.length > 1 ? '始める' : 'ほかの人を待っています（CPUだけでも始められます）'}</button><p></p>${histButton()}`
     : `<button class="main go" data-a="back">卓に戻る</button><button class="go${sure ? ' red' : ''}" data-a="reset">${sure ? 'もう一度押すと全員の点数を消します' : '最初からやり直す'}</button>`) + '</div>';
 }
 function lobby() {
@@ -520,7 +569,7 @@ function paint(html) {
 // 待ち時間の表示。描き直すと押しかけのボタンが消えるので、文字だけ変える
 let held = false;
 setInterval(() => {
-  clock(); runout();
+  clock(); runout(); think();
   const b = $('next'), w = wait() > 0;
   if (b && (w || held)) { b.textContent = nextText(); b.disabled = w || !b.dataset.ok; }
   if (held && !w) push();
@@ -564,16 +613,16 @@ const DO = {
     heard = null;
     const now = s; tick++; s = JSON.parse(hist.pop()); members = false;
     // 戻す前に入った人は、席だけ残す
-    if (room) for (const p of now.players) if (!byId(p.id)) { E.add(s, p.name); s.players.at(-1).id = p.id; }
+    if (room) for (const p of now.players) if (!byId(p.id)) { E.add(s, p.name); s.players.at(-1).id = p.id; if (p.cpu) s.players.at(-1).cpu = p.cpu; }
     s.nextId = Math.max(s.nextId, now.nextId);
     reset();
   },
   home() { home = true; sure = open = false; }, resume() { home = sure = false; },
   fresh() {
     if (!sure) { sure = true; return; }
-    const cfg = s.cfg.old ? { ...BASE, cards: s.cfg.cards } : s.cfg, names = room ? null : s.players.map(p => p.name);
+    const cfg = s.cfg.old ? { ...BASE, cards: s.cfg.cards } : s.cfg, old = room ? null : s.players;
     link?.close(); link = room = null; chat = []; unread = 0; sent = {}; hist = []; home = members = false; tick++;
-    s = E.create(names || fresh().players.map(p => p.name), cfg); reset();
+    s = E.create((old || fresh().players).map(p => p.name), cfg); old?.forEach((p, i) => { if (p.cpu) s.players[i].cpu = p.cpu; }); reset();
   },
   open() { open = !open; },  proxy() { proxy = true; },
   ask(id) { const key = keyOf(id); if (!key || s.phase !== 'over') return; asked = id; link.send(key, { t: 'ask', n: byId(room.me).name }); },
@@ -584,16 +633,17 @@ const DO = {
     history.replaceState(null, '', location.pathname); location.reload();
   },
   room(v) {
-    if (!!v === !!room || s.phase !== 'setup') return;
+    if (v === playMode() || s.phase !== 'setup') return;
     chat = []; unread = 0;
+    if (v === 2) { link?.close(); link = room = null; s = E.create(['あなた'], s.cfg); for (let i = 0; i < 3; i++) addCpu(2); hist = []; return; }
     if (!v) { link?.close(); link = room = null; s = { ...fresh(), cfg: s.cfg }; for (const p of s.players) p.stack = p.bought = s.cfg.start; hist = []; return; }
-    s = E.create(['親'], s.cfg); hist = []; sent = {};
+    const bots = cpus().map(p => p.cpu); s = E.create(['親'], s.cfg); if (lone() != null || bots.length) bots.forEach(addCpu); hist = []; sent = {};
     room = { code: Net.rnd(8), seats: {}, me: 1 }; host();
   },
   copy(v, b) { navigator.clipboard?.writeText(url()).then(() => { const n = document.querySelector('[data-a=copy]'); if (n) n.textContent = 'コピーしました'; }, () => {}); },
   enter() { guest.name = $('g-name').value.trim() || '名無し'; try { localStorage.setItem(KEY + '-name', guest.name); } catch {} enter(); },
   leave() { guest.link?.close(); history.replaceState(null, '', location.pathname); location.reload(); },
-  start() { if (wait() || room?.crown) return; asked = null; mark(); if (!E.start(s, s.cfg.cards ? C.deck() : null)) hist.pop(); members = false; reset(); },
+  start() { if (wait() || room?.crown) return; asked = null; mark(); for (const p of cpus()) if (!p.sit) E.rebuy(s, p.id); if (!E.start(s, s.cfg.cards ? C.deck() : null)) hist.pop(); members = false; reset(); },
   fold() { mark(); E.act(s, 'fold'); reset(); },
   call() { mark(); E.act(s, 'call'); reset(); },
   raise() { const o = E.options(s); amt = Math.max(o.min, Math.min(o.max, amt)); mark(); E.act(s, 'raise', amt); reset(); },
@@ -613,8 +663,10 @@ const DO = {
   relimit(v) { mark(); s.cfg.re = v; },
   limit(v) { mark(); s.cfg.limit = v; },
   cards(v) { mark(); s.cfg.cards = !!v; },
+  cpu() { mark(); addCpu(cpus().at(-1)?.cpu || 2); },
+  lv(v) { mark(); for (const p of cpus()) if (v < 10 || p.id === Math.floor(v / 10)) p.cpu = v % 10; },
   add() { mark(); E.add(s, s.nextId <= 26 ? String.fromCharCode(64 + s.nextId) + 'さん' : '新しい人'); },
-  reset() { if (!sure) { sure = true; return; } mark(); const old = s.players; s = E.create(old.map(p => p.name), s.cfg); members = false; sure = false;
+  reset() { if (!sure) { sure = true; return; } mark(); const old = s.players; s = E.create(old.map(p => p.name), s.cfg); old.forEach((p, i) => { if (p.cpu) s.players[i].cpu = p.cpu; }); members = false; sure = false;
     if (room) { const to = id => old.findIndex(p => p.id === id) + 1; room.me = to(room.me); for (const k in room.seats) room.seats[k] = to(room.seats[k]); hist = []; }
   }
 };
