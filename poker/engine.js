@@ -1,0 +1,132 @@
+// 進行とチップの計算。カードの中身は判断せず、渡された山札を配るだけ（cards.js が役を判定）。
+(function (root) {
+  const inHand = p => p.in && !p.folded;
+  const sum = (a, f) => a.reduce((t, x) => t + f(x), 0);
+
+  const player = (id, name, stack) => ({ id, name, stack, bought: stack, sit: false, in: false, folded: false, bet: 0, total: 0, acted: false, faced: 0, last: '' });
+
+  function create(names, cfg) {
+    return { cfg: { ...cfg }, players: names.map((n, i) => player(i + 1, n, cfg.start)), nextId: names.length + 1, btn: -1, hand: 0, phase: 'setup', street: 0, turn: -1, cur: 0, minRaise: cfg.bb, result: [] };
+  }
+  // i の左隣から順に、条件に合う最初の席
+  function after(s, i, f) {
+    const n = s.players.length;
+    for (let k = 1; k <= n; k++) { const j = (i + k + n) % n; if (f(s.players[j])) return j; }
+    return -1;
+  }
+  function pay(p, x) { x = Math.min(x, p.stack); p.stack -= x; p.bet += x; p.total += x; }
+  const ready = s => s.players.filter(p => p.stack > 0 && !p.sit).length;
+
+  // deck を渡すとカードも配る。渡さなければ手持ちのトランプで遊ぶ
+  function start(s, deck) {
+    if (ready(s) < 2) return false;
+    for (const p of s.players) Object.assign(p, { in: p.stack > 0 && !p.sit, folded: false, bet: 0, total: 0, acted: false, faced: 0, last: '' });
+    const isIn = p => p.in;
+    s.btn = after(s, s.btn, isIn);
+    s.sb = ready(s) === 2 ? s.btn : after(s, s.btn, isIn); // 2人のときはディーラーがSB
+    s.bb = after(s, s.sb, isIn);
+    for (const p of s.players) p.cards = deck && p.in ? [deck.pop(), deck.pop()] : null;
+    s.board = deck ? deck.slice(0, 5) : null; s.shown = false;
+    pay(s.players[s.sb], s.cfg.sb); pay(s.players[s.bb], s.cfg.bb);
+    s.players[s.sb].last = 'SB'; s.players[s.bb].last = 'BB';
+    Object.assign(s, { hand: s.hand + 1, phase: 'play', street: 0, cur: s.cfg.bb, minRaise: s.cfg.bb, turn: s.bb, result: [] });
+    advance(s);
+    return true;
+  }
+
+  function options(s) {
+    const p = s.players[s.turn], owe = Math.max(0, s.cur - p.bet), max = p.bet + p.stack;
+    const others = s.players.some(q => q !== p && inHand(q) && q.stack > 0);
+    // 最低額に届かないオールインのあとは、行動済みの人はレイズできない
+    const open = !p.acted || s.cur - p.faced >= s.minRaise;
+    return { owe: Math.min(owe, p.stack), canCheck: owe === 0, canRaise: others && open && max > s.cur, min: Math.min(s.cur + s.minRaise, max), max };
+  }
+
+  function act(s, type, to) {
+    if (s.phase !== 'play') return false;
+    const p = s.players[s.turn], o = options(s);
+    if (type === 'fold') { if (o.canCheck) return false; p.folded = true; p.last = 'フォールド'; }
+    else if (type === 'call') { p.last = o.canCheck ? 'チェック' : 'コール'; pay(p, o.owe); }
+    else if (type === 'raise') {
+      if (!o.canRaise || !Number.isInteger(to) || to < o.min || to > o.max) return false;
+      const by = to - s.cur;
+      p.last = s.cur ? 'レイズ' : 'ベット';
+      pay(p, to - p.bet);
+      if (by >= s.minRaise) s.minRaise = by;
+      s.cur = to;
+    } else return false;
+    if (p.stack === 0 && !p.folded) p.last = 'オールイン';
+    p.acted = true; p.faced = s.cur;
+    advance(s);
+    return true;
+  }
+
+  function advance(s) {
+    const live = s.players.filter(inHand);
+    if (live.length === 1) {
+      refund(s);
+      const x = sum(s.players, p => p.total);
+      live[0].stack += x;
+      return finish(s, [{ id: live[0].id, amount: x }]);
+    }
+    const able = live.filter(p => p.stack > 0);
+    const lone = able.length === 1 && live.every(p => p.bet <= able[0].bet);
+    const need = p => inHand(p) && p.stack > 0 && !lone && (p.bet < s.cur || !p.acted);
+    const t = after(s, s.turn, need);
+    if (t >= 0) { s.turn = t; return; }
+    refund(s);
+    for (const p of s.players) { p.bet = 0; p.acted = false; p.faced = 0; }
+    s.cur = 0; s.minRaise = s.cfg.bb;
+    if (s.street === 3 || live.filter(p => p.stack > 0).length < 2) { s.phase = 'show'; s.shown = true; s.turn = -1; return; }
+    s.street++;
+    for (const p of s.players) if (inHand(p) && p.stack > 0) p.last = '';
+    s.turn = after(s, s.btn, p => inHand(p) && p.stack > 0);
+  }
+
+  // 誰にもコールされなかった分は返す
+  function refund(s) {
+    const a = s.players.filter(p => p.in).sort((x, y) => y.bet - x.bet);
+    const x = a[0].bet - a[1].bet;
+    if (x > 0) { a[0].bet -= x; a[0].total -= x; a[0].stack += x; }
+  }
+
+  function pots(s) {
+    const live = s.players.filter(inHand), out = [];
+    let prev = 0;
+    for (const lv of [...new Set(live.map(p => p.total))].sort((a, b) => a - b)) {
+      if (!lv) continue;
+      out.push({ amount: sum(s.players, p => Math.max(0, Math.min(p.total, lv) - prev)), ids: live.filter(p => p.total >= lv).map(p => p.id) });
+      prev = lv;
+    }
+    if (out.length) out[out.length - 1].amount += sum(s.players, p => Math.max(0, p.total - prev));
+    return out;
+  }
+
+  // winners: ポットごとの勝者idの配列。端数はディーラーの左から1点ずつ
+  function award(s, winners) {
+    const ps = pots(s);
+    if (s.phase !== 'show' || !ps.every((q, i) => winners[i]?.length && winners[i].every(id => q.ids.includes(id)))) return false;
+    const got = {}, n = s.players.length;
+    ps.forEach((q, i) => {
+      const w = s.players.map((p, j) => ({ p, d: (j - s.btn - 1 + n) % n })).filter(x => winners[i].includes(x.p.id)).sort((a, b) => a.d - b.d);
+      const each = Math.floor(q.amount / w.length), rest = q.amount % w.length;
+      w.forEach(({ p }, k) => { const x = each + (k < rest ? 1 : 0); p.stack += x; got[p.id] = (got[p.id] || 0) + x; });
+    });
+    finish(s, Object.entries(got).map(([id, amount]) => ({ id: +id, amount })));
+    return true;
+  }
+  const board = s => s.board ? s.board.slice(0, s.shown ? 5 : [0, 3, 4, 5][s.street]) : [];
+  function winners(s, score) {
+    const v = id => score([...s.board, ...s.players.find(p => p.id === id).cards]);
+    return pots(s).map(q => { const m = Math.max(...q.ids.map(v)); return q.ids.filter(id => v(id) === m); });
+  }
+  function finish(s, result) {
+    s.phase = 'over'; s.turn = -1; s.result = result; s.cur = 0;
+    for (const p of s.players) { p.bet = 0; p.total = 0; }
+  }
+  function add(s, name) { s.players.push(player(s.nextId++, name, s.cfg.start)); }
+  const potTotal = s => sum(s.players, p => p.total);
+
+  const E = { create, start, act, options, pots, award, add, board, winners, potTotal, ready };
+  if (typeof module !== 'undefined') module.exports = E; else root.Engine = E;
+})(this);
