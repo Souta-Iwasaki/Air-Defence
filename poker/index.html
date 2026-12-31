@@ -16,7 +16,7 @@ button:disabled{opacity:.4;cursor:default}
 :focus-visible{outline:3px solid #fff;outline-offset:2px}
 .main{background:var(--white);color:var(--dark)}.red{background:var(--red);color:#fff}
 #app{max-width:760px;min-height:100%;margin:auto;display:flex;flex-direction:column;padding:8px 16px 16px}
-header{display:flex;align-items:center;gap:8px}h1{font-size:18px;font-weight:800;margin:0}header div{flex:1}
+header{display:flex;align-items:center;gap:8px}header button{padding:6px 11px;font-size:15px;white-space:nowrap}h1{font-size:18px;font-weight:800;margin:0}header div{flex:1}
 #info{margin:0;color:var(--dim);font-size:14px}
 #table{position:relative;flex:1 0 var(--h);max-height:620px;margin:8px 0}
 .felt{position:absolute;inset:26px 34px;border-radius:200px;background:var(--felt);border:10px solid #091536;box-shadow:inset 0 0 0 3px #6f97f3}
@@ -67,7 +67,7 @@ fieldset{border:0;padding:0;margin:0 0 6px}legend{font-weight:800;padding:0 0 6p
 .go{width:100%;min-height:58px;font-size:18px;margin-top:12px}
 </style></head><body>
 <div id="app">
-<header><div><h1>ポーカーチップ係</h1><p id="info"></p></div><button id="undo" data-a="undo">1つ戻す</button></header>
+<header><div><h1>ポーカーチップ係</h1><p id="info"></p></div><button id="home" data-a="home">ホーム</button><button id="undo" data-a="undo">1つ戻す</button></header>
 <p id="net" role="status" hidden></p>
 <main id="view" style="display:contents"></main>
 </div>
@@ -80,7 +80,7 @@ const STREET = ['プリフロップ', 'フロップ', 'ターン', 'リバー'];
 const NEXT = ['', 'カードを3枚開く', '4枚目を開く', '5枚目を開く'];
 let s, hist = [], amt = 0, picks = [], members = false, sure = false;
 // room: 親のときだけ {code, seats: {端末の鍵: 席のid}, me}。guest: 子のときだけ {code, key, name, ...}
-let room = null, link = null, guest = null, tick = 0, proxy = false, open = false, sent = {};
+let room = null, link = null, guest = null, tick = 0, proxy = false, open = false, home = false, sent = {};
 const CAN = !window.claude && !/claude/.test(location.hostname) && !!window.RTCPeerConnection;
 const myId = () => room ? room.me : guest ? guest.me : null;
 
@@ -183,6 +183,11 @@ function lobby() {
   if (!s || !guest.me) return '<div class="set"><h2>卓につないでいます…</h2></div>';
   return `<div class="set"><h2>席につきました</h2><p class="hint">親が「始める」を押すまで待ってください。</p>${s.players.map(p => `<div class="pl" style="grid-template-columns:1fr"><b>${esc(p.name)}${p.id === guest.me ? '（あなた）' : ''}</b></div>`).join('')}</div>`;
 }
+// 対局は残したまま表示する画面。ここで選ぶまで何も消えない
+function homeView() {
+  if (guest) return `<div class="set"><h2>ホームに戻りますか</h2><p class="hint">抜けても席と持ち点は残ります。同じスマホでQRをもう一度読み取ると、同じ席に戻れます。</p><button class="main go" data-a="resume">卓に戻る</button><button class="go" data-a="leave">抜けてホームに戻る</button></div>`;
+  return `<div class="set"><h2>ホーム</h2><p class="hint">${s.hand}ハンド目まで進んだ対局があります。</p><button class="main go" data-a="resume">続きから再開</button><button class="go${sure ? ' red' : ''}" data-a="fresh">${sure ? 'もう一度押すと、今の対局を消します' : '終了して新しく始める'}</button>${room ? '<p class="hint">終了すると、参加している人の画面でも卓が終わります。</p>' : ''}</div>`;
+}
 function push() {
   if (!room || !link) return;
   const on = s.players.filter(p => online(p.id)).map(p => p.id);
@@ -200,7 +205,10 @@ function paint(html) {
 }
 function banner(t) { $('net').hidden = !t; $('net').textContent = t || ''; }
 function draw() {
-  $('undo').hidden = !!guest;
+  if (guest ? guest.end || !guest.link : s.phase === 'setup') home = false;
+  $('home').hidden = home || (guest ? !!guest.end || !guest.link : s.phase === 'setup');
+  $('undo').hidden = !!guest || home;
+  if (home) { $('info').textContent = ''; banner(''); paint(homeView()); save(); push(); return; }
   if (guest && (!s || !guest.me || !guest.link || guest.end || s.phase === 'setup')) { $('info').textContent = ''; banner(''); return paint(lobby()); }
   banner(guest && !guest.up ? '接続が切れました。つなぎ直しています…' : room && !link?.ready ? '通信の準備中です…' : '');
   $('info').textContent = s.phase === 'setup' || members ? '' : `${s.hand}ハンド目　${s.cfg.sb}/${s.cfg.bb}　${s.board ? 'カードも配る' : 'チップだけ'}`;
@@ -215,6 +223,13 @@ const DO = {
     if (room) for (const p of now.players) if (!byId(p.id)) { E.add(s, p.name); s.players.at(-1).id = p.id; }
     s.nextId = Math.max(s.nextId, now.nextId);
     reset();
+  },
+  home() { home = true; sure = open = false; }, resume() { home = sure = false; },
+  fresh() {
+    if (!sure) { sure = true; return; }
+    const cfg = s.cfg, names = room ? null : s.players.map(p => p.name);
+    link?.close(); link = room = null; sent = {}; hist = []; home = members = false; tick++;
+    s = E.create(names || fresh().players.map(p => p.name), cfg); reset();
   },
   open() { open = !open; }, proxy() { proxy = true; },
   room(v) {
@@ -278,7 +293,7 @@ function enter() {
   guest.link = Net.join(guest.code, guest.key, guest.name, {
     state(up) { guest.up = up; draw(); },
     missing() { if (!guest.me) banner('部屋が見つかりません。親のスマホでページが開いているか確認してください。'); },
-    bye() { guest.end = '卓から外れました'; draw(); },
+    bye() { guest.end = 'この卓は終了したか、席から外れました'; draw(); },
     msg(m) {
       if (m.t === 'full') { guest.link.close(); guest.end = '満席です（10人まで）'; return draw(); }
       if (m.t !== 'view' || !m.s?.players) return;
@@ -299,7 +314,7 @@ document.addEventListener('click', e => {
   DO[a](+b.dataset.v, b);
   if (inSet && a === 'undo') members = s.phase === 'over';
   draw();
-  scrollTo(0, ['start', 'members', 'back'].includes(a) ? 0 : y);
+  scrollTo(0, ['start', 'members', 'back', 'home', 'resume', 'fresh'].includes(a) ? 0 : y);
 });
 // 遊んでいる間は画面を消さない（対応している端末だけ）
 let awake;
