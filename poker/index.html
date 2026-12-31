@@ -16,7 +16,8 @@ button:disabled{opacity:.4;cursor:default}
 :focus-visible{outline:3px solid #fff;outline-offset:2px}
 .main{background:var(--white);color:var(--dark)}.red{background:var(--red);color:#fff}
 #app{max-width:760px;min-height:100%;margin:auto;display:flex;flex-direction:column;padding:8px 16px 16px}
-header{display:flex;align-items:center;gap:8px}header button{padding:6px 11px;font-size:15px;white-space:nowrap}h1{font-size:18px;font-weight:800;margin:0}header div{flex:1}
+header{display:flex;align-items:center;gap:6px}header button{padding:6px 9px;font-size:14px;white-space:nowrap}
+#snd{display:grid;place-items:center;width:44px;padding:0;background:var(--deep);color:#fff}#snd::before{content:none}#snd[aria-pressed=true] .off,#snd[aria-pressed=false] .on{display:none}#snd[aria-pressed=false]{color:var(--dim)}h1{font-size:18px;font-weight:800;margin:0}header div{flex:1}
 #info{margin:0;font-size:14px;line-height:1.4}
 #table{position:relative;flex:1 0 var(--h);max-height:620px;margin:8px 0}
 .felt{position:absolute;inset:26px 34px;border-radius:200px;background:var(--felt);border:10px solid #091536;box-shadow:inset 0 0 0 3px #6f97f3}
@@ -71,12 +72,12 @@ fieldset{border:0;padding:0;margin:0 0 6px}legend{font-weight:800;padding:0 0 6p
 .go{width:100%;min-height:58px;font-size:18px;margin-top:12px}
 </style></head><body>
 <div id="app">
-<header><div><h1 id="title">ポーカーチップ係</h1><p id="info"></p></div><button data-a="ranks" aria-haspopup="dialog">役の表</button><button id="home" data-a="home">ホーム</button><button id="undo" data-a="undo">1つ戻す</button></header>
+<header><div><h1 id="title">ポーカーチップ係</h1><p id="info"></p></div><button id="snd" data-a="sound" aria-label="効果音" aria-pressed="true"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9z" fill="currentColor"/><path class="on" d="M15.5 8.5a5 5 0 010 7M18 6a8.500 8.500 0 010 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="off" d="M16 9l6 6M22 9l-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><button data-a="ranks" aria-haspopup="dialog">役の表</button><button id="home" data-a="home">ホーム</button><button id="undo" data-a="undo">1つ戻す</button></header>
 <p id="net" role="status" hidden></p>
 <main id="view" style="display:contents"></main>
 </div>
 <dialog id="ranks" aria-labelledby="ranks-t"><div class="rh"><h2 id="ranks-t">役の表（強い順）</h2><button data-a="shut">閉じる</button></div><ol id="ranks-l"></ol><p>同じ役なら数字の大きいほうが勝ち（Aが最強）。マークに強弱はありません。</p></dialog>
-<script src="cards.js?v=6"></script><script src="engine.js?v=6"></script><script src="net.js?v=6"></script>
+<script src="cards.js?v=7"></script><script src="engine.js?v=7"></script><script src="net.js?v=7"></script><script src="sound.js?v=7"></script>
 <script>
 {
 const E = Engine, C = Cards, KEY = 'poker-chip-v1', $ = i => document.getElementById(i);
@@ -87,7 +88,7 @@ const STREET = ['プリフロップ', 'フロップ', 'ターン', 'リバー'];
 const NEXT = ['', 'カードを3枚開く', '4枚目を開く', '5枚目を開く'];
 let s, hist = [], amt = 0, picks = [], members = false, sure = false;
 // room: 親のときだけ {code, seats: {端末の鍵: 席のid}, me}。guest: 子のときだけ {code, key, name, ...}
-let room = null, link = null, guest = null, tick = 0, proxy = false, open = false, home = false, sent = {};
+let room = null, link = null, guest = null, tick = 0, proxy = false, open = false, home = false, heard = null, sent = {};
 const CAN = !window.claude && !/claude/.test(location.hostname) && !!window.RTCPeerConnection;
 const myId = () => room ? room.me : guest ? guest.me : null;
 
@@ -250,7 +251,18 @@ function paint(html) {
   if (n) { if (id !== 'amt') n.value = v; n.focus({ preventScroll: true }); try { n.setSelectionRange(at, at); } catch {} }
 }
 function banner(t) { $('net').hidden = !t; $('net').textContent = t || ''; }
+// 状態の変化に合わせて音を鳴らす
+let sound = true;
+try { sound = localStorage.getItem(KEY + '-sound') !== 'off'; } catch {}
+function listen() {
+  if (!s || (guest && !guest.me)) { heard = null; return; }
+  const now = Sound.snap(s, tick), list = Sound.diff(heard, now, myId());
+  heard = now;
+  if (sound) Sound.play(list);
+}
 function draw() {
+  listen();
+  $('snd').setAttribute('aria-pressed', sound);
   view();
   $('title').hidden = !!$('info').textContent; // 対局中は題名の場所にハンド数を出す
 }
@@ -268,6 +280,7 @@ function view() {
 }
 const DO = {
   undo() {
+    heard = null;
     const now = s; tick++; s = JSON.parse(hist.pop()); members = false;
     // 戻す前に入った人は、席だけ残す
     if (room) for (const p of now.players) if (!byId(p.id)) { E.add(s, p.name); s.players.at(-1).id = p.id; }
@@ -362,6 +375,12 @@ function enter() {
 const SEND = ['rebuy', 'fold', 'call', 'raise', 'award', 'start'];
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
+  if (b.dataset.a === 'sound') {
+    sound = !sound; try { localStorage.setItem(KEY + '-sound', sound ? 'on' : 'off'); } catch {}
+    $('snd').setAttribute('aria-pressed', sound);
+    if (sound) Sound.play([['chip', 0, 1]]);
+    return;
+  }
   if (b.dataset.a === 'ranks') return ranks();
   if (b.dataset.a === 'shut') return $('ranks').close();
   const a = b.dataset.a, inSet = members, y = scrollY;
@@ -384,6 +403,7 @@ function peek(on) {
   const p = s.players[s.turn];
   b.innerHTML = on ? p.cards.map(card).join('') + `<span>${hand(p)}</span>` : peekBack;
 }
+for (const t of ['pointerdown', 'pointerup', 'keydown']) document.addEventListener(t, Sound.unlock, true);
 document.addEventListener('pointerdown', e => { if (e.target.closest('#peek')) peek(true); });
 for (const t of ['pointerup', 'pointercancel', 'visibilitychange']) document.addEventListener(t, () => peek(false));
 addEventListener('blur', () => peek(false));

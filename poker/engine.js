@@ -6,7 +6,7 @@
   const player = (id, name, stack) => ({ id, name, stack, bought: stack, sit: false, in: false, folded: false, bet: 0, total: 0, acted: false, faced: 0, last: '' });
 
   function create(names, cfg) {
-    return { cfg: { ...cfg }, players: names.map((n, i) => player(i + 1, n, cfg.start)), nextId: names.length + 1, btn: -1, hand: 0, phase: 'setup', street: 0, turn: -1, cur: 0, minRaise: cfg.bb, result: [] };
+    return { cfg: { ...cfg }, players: names.map((n, i) => player(i + 1, n, cfg.start)), nextId: names.length + 1, btn: -1, hand: 0, phase: 'setup', street: 0, turn: -1, cur: 0, result: [] };
   }
   // i の左隣から順に、条件に合う最初の席
   function after(s, i, f) {
@@ -29,17 +29,19 @@
     s.board = deck ? deck.slice(0, 5) : null; s.shown = false;
     pay(s.players[s.sb], s.cfg.sb); pay(s.players[s.bb], s.cfg.bb);
     s.players[s.sb].last = 'SB'; s.players[s.bb].last = 'BB';
-    Object.assign(s, { hand: s.hand + 1, phase: 'play', street: 0, cur: s.cfg.bb, minRaise: s.cfg.bb, turn: s.bb, result: [] });
+    Object.assign(s, { hand: s.hand + 1, phase: 'play', street: 0, cur: s.cfg.bb, turn: s.bb, result: [] });
     advance(s);
     return true;
   }
 
+  // レイズ後の最低額: 今のベット額 x の2倍（誰も賭けていなければBB）
+  const least = (s, x) => Math.max(x * 2, x + s.cfg.bb);
   function options(s) {
     const p = s.players[s.turn], owe = Math.max(0, s.cur - p.bet), max = p.bet + p.stack;
     const others = s.players.some(q => q !== p && inHand(q) && q.stack > 0);
     // 最低額に届かないオールインのあとは、行動済みの人はレイズできない
-    const open = !p.acted || s.cur - p.faced >= s.minRaise;
-    return { owe: Math.min(owe, p.stack), canCheck: owe === 0, canRaise: others && open && max > s.cur, min: Math.min(s.cur + s.minRaise, max), max };
+    const open = !p.acted || s.cur >= least(s, p.faced);
+    return { owe: Math.min(owe, p.stack), canCheck: owe === 0, canRaise: others && open && max > s.cur, min: Math.min(least(s, s.cur), max), max };
   }
 
   function act(s, type, to) {
@@ -49,10 +51,8 @@
     else if (type === 'call') { p.last = o.canCheck ? 'チェック' : 'コール'; pay(p, o.owe); }
     else if (type === 'raise') {
       if (!o.canRaise || !Number.isInteger(to) || to < o.min || to > o.max) return false;
-      const by = to - s.cur;
       p.last = s.cur ? 'レイズ' : 'ベット';
       pay(p, to - p.bet);
-      if (by >= s.minRaise) s.minRaise = by;
       s.cur = to;
     } else return false;
     if (p.stack === 0 && !p.folded) p.last = 'オールイン';
@@ -76,7 +76,7 @@
     if (t >= 0) { s.turn = t; return; }
     refund(s);
     for (const p of s.players) { p.bet = 0; p.acted = false; p.faced = 0; }
-    s.cur = 0; s.minRaise = s.cfg.bb;
+    s.cur = 0;
     if (s.street === 3 || live.filter(p => p.stack > 0).length < 2) { s.phase = 'show'; s.shown = true; s.turn = -1; return; }
     s.street++;
     for (const p of s.players) if (inHand(p) && p.stack > 0) p.last = '';
