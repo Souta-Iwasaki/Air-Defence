@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <title>ポーカーチップ係</title>
-<meta name="claude:search" content="スマホ1台を卓に置いて2〜10人でテキサスホールデムを遊ぶページ。カードを配り、手札は押している間だけ見え、役と勝者を判定する。Webサイト版では、QRコードから各自のスマホで同じ卓に入り、自分の手札だけを自分の画面で見られる。持ち点、ベット、サイドポットも管理し、手持ちのトランプと組み合わせてチップの代わりだけにもできる。青いポーカーテーブルを囲む席の画面。poker chip tracker、チップ管理、ポーカーチップ代わり。">
+<meta name="claude:search" content="スマホ1台を卓に置いて2〜10人でテキサスホールデムを遊ぶページ。カードを配り、手札は押している間だけ見え、役と勝者を判定する。Webサイト版では、QRコードから各自のスマホで同じ卓に入り、自分の手札だけを自分の画面で見られる。役の表はいつでも開ける。持ち点、ベット、サイドポットも管理し、手持ちのトランプと組み合わせてチップの代わりだけにもできる。青いポーカーテーブルを囲む席の画面。poker chip tracker、チップ管理、ポーカーチップ代わり。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@700&family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
 <style>
@@ -17,7 +17,7 @@ button:disabled{opacity:.4;cursor:default}
 .main{background:var(--white);color:var(--dark)}.red{background:var(--red);color:#fff}
 #app{max-width:760px;min-height:100%;margin:auto;display:flex;flex-direction:column;padding:8px 16px 16px}
 header{display:flex;align-items:center;gap:8px}header button{padding:6px 11px;font-size:15px;white-space:nowrap}h1{font-size:18px;font-weight:800;margin:0}header div{flex:1}
-#info{margin:0;color:var(--dim);font-size:14px}
+#info{margin:0;font-size:14px;line-height:1.4}
 #table{position:relative;flex:1 0 var(--h);max-height:620px;margin:8px 0}
 .felt{position:absolute;inset:26px 34px;border-radius:200px;background:var(--felt);border:10px solid #091536;box-shadow:inset 0 0 0 3px #6f97f3}
 .seat{position:absolute;transform:translate(-50%,-50%);width:86px;padding:3px 5px 4px;border-radius:12px;background:var(--dark);border:2px solid #4a69b8;text-align:center;line-height:1.2}
@@ -45,6 +45,9 @@ header{display:flex;align-items:center;gap:8px}header button{padding:6px 11px;fo
 #net{margin:6px 0 0;padding:6px 12px;border-radius:10px;background:var(--red);font-weight:800}
 #mine{flex:0 0 auto;width:auto;min-height:66px;padding:5px 10px;display:flex;align-items:center;gap:6px;text-align:left}#mine .k{flex:none;width:40px;height:56px;font-size:28px;border-radius:8px}#mine .k u{font-size:21px}#mine>span:last-child{margin-left:4px;width:6.6em;font-size:14px;line-height:1.35}
 .pl em{font-style:normal;color:#fff;font-weight:800}
+dialog{width:min(100% - 20px,520px);max-height:calc(100% - 20px);margin:auto;padding:0 14px 14px;border:2px solid #4a69b8;border-radius:16px;background:var(--rail);color:var(--ink);overscroll-behavior:contain}dialog::backdrop{background:#050b1ccc}
+.rh{position:sticky;top:0;display:flex;align-items:center;gap:8px;padding:10px 0;background:var(--rail)}.rh h2{flex:1;margin:0;font-size:18px}
+dialog ol{list-style:none;margin:0;padding:0}dialog li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:4px 8px;border-top:1px solid #4a69b8}dialog li b{display:block;line-height:1.3}dialog li small{display:block;font-size:13px;line-height:1.35;color:var(--dim)}dialog li.now{background:var(--felt);border-radius:10px}dialog li.now small{color:#fff}dialog li div{display:flex;gap:2px}dialog .k{width:22px;height:33px;font-size:18px}dialog .k u{font-size:14px}dialog .k.x{opacity:.35}dialog p{margin:8px 0 0;font-size:14px;color:var(--dim)}
 #ctl{display:grid;gap:8px}
 #ctl p{margin:0}.who{font-size:20px;font-weight:800;line-height:1.3}
 .row{display:flex;flex-wrap:wrap;gap:8px}.row>*{flex:1 1 0}
@@ -67,10 +70,11 @@ fieldset{border:0;padding:0;margin:0 0 6px}legend{font-weight:800;padding:0 0 6p
 .go{width:100%;min-height:58px;font-size:18px;margin-top:12px}
 </style></head><body>
 <div id="app">
-<header><div><h1>ポーカーチップ係</h1><p id="info"></p></div><button id="home" data-a="home">ホーム</button><button id="undo" data-a="undo">1つ戻す</button></header>
+<header><div><h1 id="title">ポーカーチップ係</h1><p id="info"></p></div><button data-a="ranks" aria-haspopup="dialog">役の表</button><button id="home" data-a="home">ホーム</button><button id="undo" data-a="undo">1つ戻す</button></header>
 <p id="net" role="status" hidden></p>
 <main id="view" style="display:contents"></main>
 </div>
+<dialog id="ranks" aria-labelledby="ranks-t"><div class="rh"><h2 id="ranks-t">役の表（強い順）</h2><button data-a="shut">閉じる</button></div><ol id="ranks-l"></ol><p>同じ役なら数字の大きいほうが勝ち（Aが最強）。マークに強弱はありません。</p></dialog>
 <script src="cards.js"></script><script src="engine.js"></script><script src="net.js"></script>
 <script>
 {
@@ -96,6 +100,29 @@ function reset() { picks = []; sure = proxy = false; if (s.phase !== 'play' && s
 const card = c => `<span class="k${(c & 3) % 3 ? ' r' : ''}">${'2 3 4 5 6 7 8 9 10 J Q K A'.split(' ')[c >> 2]}<u>${'♠♥♦♣'[c & 3]}\uFE0E</u></span>`;
 const back = '<span class="k b"></span>';
 const hand = p => C.name(C.score([...E.board(s), ...p.cards]));
+// 役の表。/ より後ろは役に関係ないカードなので薄く出す
+const RANKS = [
+  ['ロイヤルフラッシュ', '同じマークの10〜A', 'As Ks Qs Js Ts'],
+  ['ストレートフラッシュ', '同じマークで5つ連続', '9h 8h 7h 6h 5h'],
+  ['フォーカード', '同じ数字が4枚', 'Qs Qh Qd Qc / 7s'],
+  ['フルハウス', '同じ数字3枚＋2枚', 'Ks Kh Kd 4s 4c'],
+  ['フラッシュ', '同じマークが5枚', 'Ad Jd 8d 6d 2d'],
+  ['ストレート', '5つ連続（A〜5も可）', '8s 7h 6d 5c 4s'],
+  ['スリーカード', '同じ数字が3枚', 'Js Jh Jd / 9c 3s'],
+  ['ツーペア', '同じ数字2枚が2組', 'As Ah 8d 8c / 5s'],
+  ['ワンペア', '同じ数字が2枚', 'Ts Th / Kd 6c 2s'],
+  ['ハイカード', '役なし。大きい数字で勝負', 'Ah / Js 8d 5c 3h']
+];
+function ranks() {
+  // 手札を表にしているときだけ、今の役に色を付ける
+  const me = open && s && byId(myId()), now = me?.cards && !me.folded ? hand(me) : '';
+  $('ranks-l').innerHTML = RANKS.map(([n, d, c]) => {
+    let x = '';
+    const cs = c.split(' ').map(q => { if (q === '/') { x = ' x'; return ''; } return card('23456789TJQKA'.indexOf(q[0]) * 4 + 'shdc'.indexOf(q[1])).replace('class="k', 'class="k' + x); }).join('');
+    return `<li class="${n === now ? 'now' : ''}"><span><b>${n}</b><small>${n === now ? '今の役。' : ''}${d}</small></span><div>${cs}</div></li>`;
+  }).join('');
+  $('ranks').showModal(); $('ranks').scrollTop = 0;
+}
 const byId = id => s.players.find(p => p.id === id);
 function pile(x) {
   let h = '', cols = 0;
@@ -209,6 +236,10 @@ function paint(html) {
 }
 function banner(t) { $('net').hidden = !t; $('net').textContent = t || ''; }
 function draw() {
+  view();
+  $('title').hidden = !!$('info').textContent; // 対局中は題名の場所にハンド数を出す
+}
+function view() {
   if (guest ? guest.end || !guest.link : s.phase === 'setup') home = false;
   $('home').hidden = home || (guest ? !!guest.end || !guest.link : s.phase === 'setup');
   $('undo').hidden = !!guest || home;
@@ -312,6 +343,8 @@ function enter() {
 const SEND = ['fold', 'call', 'raise', 'award', 'start'];
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
+  if (b.dataset.a === 'ranks') return ranks();
+  if (b.dataset.a === 'shut') return $('ranks').close();
   const a = b.dataset.a, inSet = members, y = scrollY;
   stay();
   if (guest && SEND.includes(a)) { guest.link.send({ t: 'do', a, v: amt, tick }); b.disabled = true; return; }
@@ -320,6 +353,8 @@ document.addEventListener('click', e => {
   draw();
   scrollTo(0, ['start', 'members', 'back', 'home', 'resume', 'fresh'].includes(a) ? 0 : y);
 });
+// 表の外側をタップしても閉じる
+$('ranks').addEventListener('click', e => { if (e.target === e.currentTarget) { const r = e.target.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) e.target.close(); } });
 // 遊んでいる間は画面を消さない（対応している端末だけ）
 let awake;
 async function stay() { try { if (!awake || awake.released) awake = await navigator.wakeLock?.request('screen'); } catch {} }
