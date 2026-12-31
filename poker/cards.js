@@ -33,6 +33,38 @@
     return out(0, rest().slice(0, 5));
   }
   const name = v => NAMES[Math.floor(v / 13 ** 5)];
-  const C = { deck, score, name };
+  // 役を作っている5枚
+  function best(cards) {
+    const v = score(cards), n = cards.length;
+    if (n <= 5) return [...cards];
+    for (let m = 0; m < 1 << n; m++) { const c = cards.filter((_, i) => m >> i & 1); if (c.length === 5 && score(c) === v) return c; }
+  }
+  // 勝率（引き分けは頭数で割る）。dead は降りた人のカード。残りが2枚以下なら全通り、それより多ければ6000回の試行
+  // 試行の乱数はカードから決めるので、どのスマホでも同じ値になる
+  function equity(hands, board, dead = []) {
+    const used = new Set([...hands.flat(), ...board, ...dead]), left = [], win = hands.map(() => 0), need = 5 - board.length;
+    for (let c = 0; c < 52; c++) if (!used.has(c)) left.push(c);
+    let n = 0;
+    const count = more => {
+      const v = hands.map(h => score([...h, ...board, ...more])), m = Math.max(...v), t = v.filter(x => x === m).length;
+      v.forEach((x, i) => { if (x === m) win[i] += 1 / t; }); n++;
+    };
+    if (need === 0) count([]);
+    else if (need === 1) for (const a of left) count([a]);
+    else if (need === 2) for (let i = 0; i < left.length; i++) for (let j = 0; j < i; j++) count([left[i], left[j]]);
+    else {
+      let r = 2166136261; for (const c of [...hands.flat(), 99, ...board]) r = Math.imul(r ^ c, 16777619);
+      const rnd = k => { r = r + 0x6D2B79F5 | 0; let t = Math.imul(r ^ r >>> 15, 1 | r); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) % k; };
+      for (let g = 0; g < 6000; g++) { for (let i = 0; i < need; i++) { const j = i + rnd(left.length - i); [left[i], left[j]] = [left[j], left[i]]; } count(left.slice(0, need)); }
+    }
+    return win.map(x => x / n);
+  }
+  // 合計が100になるように丸める。勝ち目が残っていれば0%にも100%にもしない
+  function percent(r) {
+    const n = r.map(x => Math.floor(x * 100 + 1e-9)), by = r.map((x, i) => i).sort((a, b) => (r[b] * 100 - n[b]) - (r[a] * 100 - n[a]));
+    for (let i = 0, m = 100 - n.reduce((t, x) => t + x, 0); i < m; i++) n[by[i % by.length]]++;
+    return r.map((x, i) => x > 0 && !n[i] ? '1%未満' : (x < 1 - 1e-9 && n[i] === 100 ? 99 : n[i]) + '%');
+  }
+  const C = { deck, score, name, best, equity, percent };
   if (typeof module !== 'undefined') module.exports = C; else root.Cards = C;
 })(this);

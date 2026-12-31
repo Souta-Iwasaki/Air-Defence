@@ -1,7 +1,7 @@
 // 効果音。音源ファイルは使わず、その場で合成する。
 (function (root) {
   // 状態の変化を見つけるための要点だけの写し
-  const snap = (s, tick) => ({ tick, hand: s.hand, phase: s.phase, shown: !!s.shown, street: s.street, turn: s.phase === 'play' ? s.players[s.turn].id : null, won: s.result.map(r => r.id),
+  const snap = (s, tick) => ({ tick, hand: s.hand, phase: s.phase, shown: !!s.shown, open: s.shown ? s.open ?? 5 : 0, street: s.street, turn: s.phase === 'play' ? s.players[s.turn].id : null, won: s.result.map(r => r.id),
     ps: Object.fromEntries(s.players.map(p => [p.id, { t: p.total, f: p.folded, z: p.stack === 0, b: p.bought }])) });
 
   // a から b になったときに鳴らす音 [名前, 遅れ(秒), 音量]。me は自分の席（1台で回すときは null）
@@ -22,6 +22,10 @@
     const opened = a.phase === 'play' && (b.phase === 'show' || (b.phase === 'over' && b.shown));
     if (opened) out.push(['flip', .3, 1]);
     else if (b.phase === 'play' && b.street > a.street) out.push(['flip', .3, 1]);
+    if (a.phase === 'show' && b.phase === 'show' && b.open > a.open) {
+      for (let i = 0; i < b.open - a.open; i++) out.push(['flip', .1 + i * .22, 1]);
+      if (b.open === 4) out.push(['roll', 1.9, .7]); // 最後の1枚の前
+    }
     if (b.phase === 'over' && a.phase !== 'over') out.push([me == null || b.won.includes(me) ? 'win' : 'collect', opened ? 1 : .2, 1]);
     turn(out.length ? .6 : 0);
     return out;
@@ -47,6 +51,7 @@
     fold: (c, o, t) => hiss(c, o, t, 1300, .6, .2, .4),
     flip: (c, o, t) => card(c, o, t),
     deal: (c, o, t) => { for (let i = 0; i < 6; i++) card(c, o, t + i * .09); },
+    roll: (c, o, t) => { for (let i = 0; i < 30; i++) hiss(c, o, t + i * .05, 230 + i * 4, 1.2, .07, .12 + i * .022); },
     pop: (c, o, t) => tone(c, o, t, 520, .11, .3).frequency.exponentialRampToValueAtTime(980, t + .07),
     turn: (c, o, t) => { tone(c, o, t, 784, .35, .3); tone(c, o, t + .14, 1047, .5, .3); },
     rebuy: (c, o, t) => { for (let i = 0; i < 5; i++) clink(c, o, t + i * .06); tone(c, o, t + .3, 659, .3, .2); },

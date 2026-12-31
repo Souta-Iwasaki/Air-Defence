@@ -47,7 +47,7 @@ header{display:flex;align-items:center;gap:6px}header button{padding:6px 9px;fon
 #mine{flex:0 0 auto;width:auto;min-height:66px;padding:5px 10px;display:flex;align-items:center;gap:6px;text-align:left}#mine .k{flex:none;width:40px;height:56px;font-size:28px;border-radius:8px}#mine .k u{font-size:21px}#mine>span:last-child{margin-left:4px;width:6.6em;font-size:14px;line-height:1.35}
 .pl em{font-style:normal;color:#fff;font-weight:800}
 dialog{width:min(100% - 20px,520px);max-height:calc(100% - 20px);margin:auto;padding:0 14px 14px;border:2px solid #4a69b8;border-radius:16px;background:var(--rail);color:var(--ink);overscroll-behavior:contain}dialog::backdrop{background:#050b1ccc}
-.rh{position:sticky;top:0;display:flex;align-items:center;gap:8px;padding:10px 0;background:var(--rail)}.rh h2{flex:1;margin:0;font-size:18px}
+.rh button{min-height:48px;min-width:84px;touch-action:none}.rh{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:8px;padding:10px 0;background:var(--rail)}.rh h2{flex:1;margin:0;font-size:18px}
 dialog ol{list-style:none;margin:0;padding:0}dialog li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:4px 8px;border-top:1px solid #4a69b8}dialog li b{display:block;line-height:1.3}dialog li small{display:block;font-size:13px;line-height:1.35;color:var(--dim)}dialog li.now{background:var(--felt);border-radius:10px}dialog li.now small{color:#fff}dialog li div{display:flex;gap:2px}dialog .k{width:22px;height:33px;font-size:18px}dialog .k u{font-size:14px}dialog .k.x{opacity:.35}dialog p{margin:8px 0 0;font-size:14px;color:var(--dim)}
 #ctl{display:grid;gap:8px}
 #left{display:block;font-size:14px;line-height:1.2;color:var(--dim)}#left.hot{color:#fff;background:var(--red);border-radius:9px;padding:1px 8px;width:max-content}
@@ -77,8 +77,13 @@ fieldset{border:0;padding:0;margin:0 0 6px}legend{font-weight:800;padding:0 0 6p
 .say.e{padding:0;border:0;background:none;font-size:42px;line-height:1.1;transform:translate(-50%,-88%)}
 @media (prefers-reduced-motion:no-preference){.say{animation:pop .18s ease-out}@keyframes pop{from{scale:.5;opacity:0}}}
 @media (max-height:760px){#app{padding-bottom:6px}#table{margin:0 0 10px}#talk{margin-top:6px}.acts button{min-height:50px}}
-#chat{margin-top:10px}#chat-l{height:min(42vh,320px);overflow-y:auto;overscroll-behavior:contain;padding:4px 0}#chat-l p{margin:0;padding:5px 0;font-size:16px;color:#fff;overflow-wrap:anywhere}#chat-l b{color:var(--dim);margin-right:8px;font-size:14px}
+#chat{margin-top:10px;bottom:auto}#chat-l{height:min(42vh,320px);overflow-y:auto;overscroll-behavior:contain;padding:4px 0}#chat-l p{margin:0;padding:5px 0;font-size:16px;color:#fff;overflow-wrap:anywhere}#chat-l b{color:var(--dim);margin-right:8px;font-size:14px}
 #chat form{display:flex;gap:8px;margin-top:8px}#chat form button{flex:none}#chat .now{background:var(--red);border-radius:10px;padding:4px 10px;color:#fff;font-weight:800}
+.k{position:relative}.fl{animation:fl var(--t) var(--d) ease-out both}.fl::before{content:'';position:absolute;inset:0;border-radius:inherit;border:2px solid #fff;background:repeating-linear-gradient(45deg,#e4263a 0 5px,#fff 5px 8px);animation:cov var(--t) var(--d) both}
+@keyframes fl{0%{transform:rotateY(180deg)}50%{transform:rotateY(90deg) scale(1.18)}100%{transform:none}}@keyframes cov{0%,49%{opacity:1}50%,100%{opacity:0}}
+.seat.lead{border-color:#ffc933;box-shadow:0 0 0 3px #ffc933,0 0 18px #ffc933aa}.seat.lead em{color:#ffc933}.k.win{box-shadow:0 0 0 3px #ffc933}.seat .k.win{box-shadow:0 0 0 2px #ffc933}.k.dull{opacity:.45}
+@media (prefers-reduced-motion:reduce){.fl,.fl::before{animation:none}.fl::before{opacity:0}}
+.eq{pointer-events:none;position:absolute;top:-16px;right:-12px;z-index:1;padding:0 7px;border-radius:11px;background:#fff;color:var(--dark);border:1px solid var(--dark);font:700 16px/21px var(--num);white-space:nowrap}.eq.hi{background:#ffc933}.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 </style></head><body>
 <div id="app">
 <header><div><h1 id="title">ポーカーチップ係</h1><p id="info"></p></div><button id="snd" data-a="sound" aria-label="効果音" aria-pressed="true"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 9v6h4l5 4V5L7 9z" fill="currentColor"/><path class="on" d="M15.5 8.5a5 5 0 010 7M18 6a8.500 8.500 0 010 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="off" d="M16 9l6 6M22 9l-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><button data-a="ranks" aria-haspopup="dialog">役の表</button><button id="home" data-a="home">ホーム</button><button id="undo" data-a="undo">1つ戻す</button></header>
@@ -89,7 +94,7 @@ fieldset{border:0;padding:0;margin:0 0 6px}legend{font-weight:800;padding:0 0 6p
 <dialog id="ranks" aria-labelledby="ranks-t"><div class="rh"><h2 id="ranks-t">役の表（強い順）</h2><button data-a="shut">閉じる</button></div><ol id="ranks-l"></ol><p>同じ役なら数字の大きいほうが勝ち（Aが最強）。マークに強弱はありません。</p></dialog>
 <dialog id="chat" aria-labelledby="chat-t"><div class="rh"><h2 id="chat-t">チャット</h2><button data-a="shut">閉じる</button></div><p id="chat-n" class="now" role="status" hidden></p><div id="chat-l" role="log" tabindex="0" aria-label="メッセージ"></div><form><input id="chat-i" maxlength="60" autocomplete="off" enterkeyhint="send" aria-label="メッセージを入力"><button class="main">送る</button></form></dialog>
 <div id="says" aria-hidden="true"></div>
-<script src="cards.js?v=13"></script><script src="engine.js?v=13"></script><script src="net.js?v=13"></script><script src="sound.js?v=13"></script>
+<script src="cards.js?v=14"></script><script src="engine.js?v=14"></script><script src="net.js?v=14"></script><script src="sound.js?v=14"></script>
 <script>
 {
 const E = Engine, C = Cards, KEY = 'poker-chip-v1', $ = i => document.getElementById(i);
@@ -139,11 +144,44 @@ function clock() {
   // 通信の遅れの分だけ少し待つ
   if (room && ticking() && armed === tick && now > dead + 700) { DO[E.options(s).canCheck ? 'call' : 'fold'](); draw(); }
 }
-function reset() { if (!guest && s.phase === 'show' && s.board) { E.award(s, E.winners(s, C.score)); s.openAt = Date.now(); } if (!guest) E.settle(s); picks = []; sure = proxy = false; if (s.phase !== 'play' && s.phase !== 'show') open = false; if (s.phase === 'play') amt = E.suggest(s); if (s.phase === 'show') picks = s.board ? E.winners(s, C.score) : E.pots(s).map(q => q.ids.length === 1 ? [...q.ids] : []); }
+// オールインの後は s.next の時刻ごとに 3枚・1枚・1枚と開き、最後に点数を配る。進めるのは親（1台なら自分）だけ
+function runout() {
+  if (guest || s?.phase !== 'show' || !s.next || Date.now() < s.next) return;
+  tick++;
+  if (E.reveal(s)) s.next = Date.now() + (s.open === 3 ? 3000 : s.open === 4 ? 3500 : 2200); else { s.next = 0; reset(); }
+  draw();
+}
+function reset() {
+  if (!guest && s.phase === 'show' && s.board) {
+    if ((s.open ?? 5) < 5 || s.next) s.next ||= Date.now() + 2200;
+    else { E.award(s, E.winners(s, C.score)); s.openAt = Date.now(); }
+  }
+  if (!guest) E.settle(s); picks = []; sure = proxy = false; if (s.phase !== 'play' && s.phase !== 'show') open = false; if (s.phase === 'play') amt = E.suggest(s); if (s.phase === 'show') picks = s.board ? [] : E.pots(s).map(q => q.ids.length === 1 ? [...q.ids] : []); }
 
 const card = c => `<span class="k${(c & 3) % 3 ? ' r' : ''}">${'2 3 4 5 6 7 8 9 10 J Q K A'.split(' ')[c >> 2]}<u>${'♠♥♦♣'[c & 3]}\uFE0E</u></span>`;
 const back = '<span class="k b"></span>';
-const hand = p => C.name(C.score([...E.board(s), ...p.cards]));
+// めくる演出。カードごとに、めくり始める時刻を覚えておく（描き直しても続きから動く）
+const seen = new Map(); let seenHand = null, later = 0;
+const spin = i => s.phase !== 'show' ? 450 : i === 4 ? 1100 : i === 3 ? 700 : 450;
+function deal() {
+  const n = E.board(s).length, now = Date.now(), first = seenHand === null; let x = 0;
+  if (seenHand !== s.hand) { seen.clear(); seenHand = s.hand; }
+  for (let i = 0; i < 5; i++) if (i >= n) seen.delete(i); else if (!seen.has(i)) seen.set(i, first ? 0 : now + x++ * 220);
+}
+function flip(c, key, ms, wait = 0, cls = '') {
+  if (!seen.has(key)) seen.set(key, Date.now() + wait);
+  const d = seen.get(key) - Date.now();
+  return card(c).replace('class="k', `${d + ms > 0 ? `style="--d:${d}ms;--t:${ms}ms" ` : ''}class="k${d + ms > 0 ? ' fl' : ''}${cls}`);
+}
+// 役の名前は、めくり終わったカードだけで出す（先に結果が分からないように）
+const faceUp = () => s.phase === 'show' ? E.board(s).filter((c, i) => (seen.get(i) || 0) + spin(i) <= Date.now()) : E.board(s);
+const hand = p => C.name(C.score([...faceUp(), ...p.cards]));
+// 手札を開いた後、いま一番強い人
+function leaders() {
+  if (!s.shown || !s.board || faceUp().length < 3) return [];
+  const v = s.players.filter(p => p.in && !p.folded && p.cards).map(p => [p, C.score([...faceUp(), ...p.cards])]), m = Math.max(...v.map(x => x[1]));
+  return v.filter(x => x[1] === m).map(x => x[0]);
+}
 // 役の表。/ より後ろは役に関係ないカードなので薄く出す
 const RANKS = [
   ['ロイヤルフラッシュ', '同じマークの10〜A', 'As Ks Qs Js Ts'],
@@ -233,20 +271,32 @@ function pile(x) {
   return h;
 }
 const online = id => !room && !guest ? true : room ? id === room.me || Object.keys(room.seats).some(k => room.seats[k] === id && link?.online(k)) : guest.on.includes(id);
+let oddsKey = '', oddsVal = null;
+function odds(live, bd) {
+  const dead = s.players.filter(p => p.in && p.folded && p.cards).flatMap(p => p.cards), key = JSON.stringify([live.map(p => p.cards), bd, dead]);
+  if (key !== oddsKey) { oddsKey = key; const r = C.equity(live.map(p => p.cards), bd, dead); const t = C.percent(r), m = Math.max(...r); oddsVal = new Map(live.map((p, i) => [p.id, { t: t[i], hi: r[i] > m - 1e-9 }])); }
+  return oddsVal;
+}
 function table() {
   const n = s.players.length, at = Math.max(0, s.players.findIndex(p => p.id === myId())), won = Object.fromEntries(s.result.map(r => [r.id, r.amount])), pot = E.potTotal(s);
   const spy = !!s.board && Net.canSee(s, myId()), tall = s.board && (s.shown || spy);
+  if (s.board) deal();
+  const top = leaders(), five = s.phase === 'over' ? new Set(top.flatMap(p => C.best([...E.board(s), ...p.cards]))) : null;
+  // 勝率。手札が見えている人の画面だけで計算する
+  const live = s.players.filter(p => p.in && !p.folded && p.cards), showEq = s.phase === 'show' && s.board || s.phase === 'play' && spy;
+  const eq = showEq && live.length > 1 ? odds(live, s.phase === 'show' ? faceUp() : E.board(s)) : null;
+  const glow = c => !five?.size ? '' : five.has(c) ? ' win' : ' dull';
   const seats = s.players.map((p, i) => {
     const a = Math.PI / 2 + (i - at) * 2 * Math.PI / n;
     const out = !p.in || (p.folded && (s.phase !== 'over' || tall)); // 手札を開いた後も、降りた人は薄く出す
     const face = (s.shown || spy) && p.in && p.cards; // 手札を見せてよい人
     const note = s.phase === 'over' && won[p.id] ? `<i class="bet">+${k(won[p.id])}</i>` : p.bet ? `${esc(p.last)}<i class="bet">${k(p.bet)}</i>` : esc(!online(p.id) && s.phase !== 'show' ? '接続切れ' : p.in ? p.last : p.sit ? '休み' : p.want ? 'リバイ予約' : p.stack ? '次から' : '0点');
-    return `<div data-id="${p.id}" class="seat${i === s.btn ? ' btn' : ''}${i === s.turn ? ' on' : ''}${out ? ' out' : ''}" style="left:calc(50% + ${(Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** .5).toFixed(3)}*(50% - 43px));top:calc(50% + ${Math.sin(a).toFixed(3)}*(50% - ${tall ? 46 : 34}px))">${i === s.btn ? '<span class="d">D</span>' : ''}<b>${esc(p.name)}</b><strong>${k(p.stack)}</strong>${face && s.phase === 'play' ? p.bet ? `<small class="no"><i class="bet">${k(p.bet)}</i></small>` : '' : face && !note.startsWith('<i') ? '' : `<small${face ? ' class="no"' : ''}>${note}</small>`}${face ? `<div class="bd">${p.cards.map(card).join('')}</div><em>${hand(p).replace('ストレートフラッシュ', 'ストフラ')}</em>` : ''}</div>`;
+    return `<div data-id="${p.id}" class="seat${i === s.btn ? ' btn' : ''}${i === s.turn ? ' on' : ''}${out ? ' out' : ''}${top.includes(p) ? ' lead' : ''}" style="left:calc(50% + ${(Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** .5).toFixed(3)}*(50% - 43px));top:calc(50% + ${Math.sin(a).toFixed(3)}*(50% - ${tall ? 46 : 34}px))">${i === s.btn ? '<span class="d">D</span>' : ''}${eq?.has(p.id) ? `<span class="eq${eq.get(p.id).hi ? ' hi' : ''}"><span class="vh">勝率</span>${eq.get(p.id).t}</span>` : ''}<b>${esc(p.name)}</b><strong>${k(p.stack)}</strong>${face && s.phase === 'play' ? p.bet ? `<small class="no"><i class="bet">${k(p.bet)}</i></small>` : '' : face && !note.startsWith('<i') ? '' : `<small${face ? ' class="no"' : ''}>${note}</small>`}${face ? `<div class="bd">${p.cards.map((c, j) => flip(c, `p${p.id}-${j}`, 450, i * 120 + j * 90, top.includes(p) ? glow(c) : '')).join('')}</div><em>${hand(p).replace('ストレートフラッシュ', 'ストフラ')}</em>` : ''}</div>`;
   }).join('');
-  const bd = s.board ? `<div class="bd">${E.board(s).map(card).join('')}${'<span class="k e"></span>'.repeat(5 - E.board(s).length)}</div>` : '';
+  const bd = s.board ? `<div class="bd">${E.board(s).map((c, i) => flip(c, i, spin(i), 0, glow(c))).join('')}${'<span class="k e"></span>'.repeat(5 - E.board(s).length)}</div>` : '';
   const mid = s.phase === 'over'
     ? `<div class="pile">${pile(s.result.reduce((t, r) => t + r.amount, 0))}</div><p class="st">ハンド終了</p>`
-    : `<div class="pile">${pile(pot)}</div><p>ポット</p><div class="pot">${k(pot)}</div><p class="st">${s.phase === 'show' ? 'ショーダウン' : STREET[s.street]}</p>`;
+    : `<div class="pile">${pile(pot)}</div><p>ポット</p><div class="pot">${k(pot)}</div><p class="st">${s.phase === 'show' ? s.board ? 'オールイン！' : 'ショーダウン' : STREET[s.street]}</p>`;
   return `<div id="table" style="--h:${tall ? 430 : n > 6 ? 350 : 300}px"><div class="felt"></div><div id="mid">${mid}${bd}</div>${seats}</div>`;
 }
 const peekBack = back + back + '<span>押している間だけ見える</span>';
@@ -285,8 +335,8 @@ function controls() {
       `<div class="row acts"><button data-a="fold" ${o.canCheck ? 'disabled' : ''}>フォールド</button><button class="main" data-a="call">${o.canCheck ? 'チェック' : `コール ${k(o.owe)}`}</button>${o.canRaise ? `<button class="red" data-a="raise" id="raise">${label(o, verb)}</button>` : ''}</div>`;
   }
   if (s.phase === 'show' && s.board) {
-    const ps = E.pots(s);
-    return ps.map((q, i) => `<p class="who">${picks[i].map(id => esc(byId(id).name)).join('、')}${picks[i].length > 1 ? 'の引き分け' : 'の勝ち'}</p><p>${ps.length === 1 ? 'ポット' : i ? `サイドポット${i}` : 'メインポット'} ${k(q.amount)}${q.ids.length > 1 ? `　${hand(byId(picks[i][0]))}` : '　ほかに対象者なし'}</p>`).join('') + '<button class="main go" data-a="award">点数を配る</button>';
+    const top = leaders(), n = E.board(s).length;
+    return `<p class="who">${top.length ? `${top.map(p => esc(p.name)).join('、')}${faceUp().length === 5 ? top.length > 1 ? 'の引き分け！' : 'の勝ち！' : top.length > 1 ? 'が並んでいます' : 'がリード'}（${hand(top[0])}）` : 'オールイン！ 手札オープン'}</p><p>${n < 3 ? 'まず3枚を開きます。' : n === 3 ? '次は4枚目です。' : n === 4 ? '最後の1枚です。' : faceUp().length === 5 ? '点数を配ります。' : '最後の1枚です。'}</p>`;
   }
   if (s.phase === 'show' && guest) return '<p class="who">ショーダウン</p><p>親のスマホで勝った人を選んでください。</p>';
   if (s.phase === 'show') {
@@ -354,7 +404,7 @@ function paint(html) {
 // 待ち時間の表示。描き直すと押しかけのボタンが消えるので、文字だけ変える
 let held = false;
 setInterval(() => {
-  clock();
+  clock(); runout();
   const b = $('next'), w = wait() > 0;
   if (b && (w || held)) { b.textContent = nextText(); b.disabled = w || !b.dataset.ok; }
   if (held && !w) push();
@@ -375,6 +425,9 @@ function draw() {
   $('snd').setAttribute('aria-pressed', sound);
   view();
   talkBar();
+  // めくり終わったら、役の名前と先頭の人を出し直す
+  clearTimeout(later);
+  if (s?.phase === 'show' && s.board) { const t = Math.max(...E.board(s).map((c, i) => (seen.get(i) || 0) + spin(i)), 0) - Date.now(); if (t > 0) later = setTimeout(draw, t + 20); }
   $('title').hidden = !!$('info').textContent; // 対局中は題名の場所にハンド数を出す
 }
 function view() {
@@ -465,7 +518,7 @@ function host() {
       const turn = s.phase === 'play' && s.players[s.turn].id === id;
       if (m.t === 'touch') { if (turn && m.tick === tick && ticking()) rearm(); return; }
       const ok = m.tick === tick && (['fold', 'call', 'raise'].includes(m.a) ? turn && (m.a !== 'raise' || Number.isInteger(m.v))
-        : m.a === 'award' ? s.phase === 'show' && s.board : m.a === 'start' ? s.phase === 'over' && !members && !wait() : false);
+        : m.a === 'start' ? s.phase === 'over' && !members && !wait() : false);
       if (ok) { if (m.a === 'raise') amt = m.v; DO[m.a](); }
       delete sent[key]; draw();
     }
@@ -505,7 +558,7 @@ document.addEventListener('click', e => {
   if (b.dataset.a === 'ranks') return ranks();
   if (b.dataset.a === 'shut') return b.closest('dialog').close();
   if (b.dataset.a === 'react') { say({ e: +b.dataset.v }); return; }
-  if (b.dataset.a === 'chat') { unread = 0; $('chat').showModal(); chatLog(); talkBar(); $('chat-i').focus(); return; }
+  if (b.dataset.a === 'chat') { unread = 0; $('chat').showModal(); fit(); chatLog(); talkBar(); return; }
   const a = b.dataset.a, inSet = members, y = scrollY;
   stay();
   if (guest && SEND.includes(a)) { guest.link.send({ t: 'do', a, v: amt, tick }); b.disabled = true; return; }
@@ -521,6 +574,15 @@ $('chat').querySelector('form').addEventListener('submit', e => {
   else if (guest && !guest.up) { $('chat-n').hidden = false; $('chat-n').textContent = '接続が切れています。つながってから送ってください。'; }
 });
 addEventListener('resize', place);
+// キーボードが出て画面が狭くなっても、「閉じる」と入力欄が見える範囲に収まるようにする
+function fit() {
+  const v = window.visualViewport, d = $('chat'); if (!v || !d.open) return;
+  d.style.top = Math.max(0, v.offsetTop) + 'px'; d.style.maxHeight = v.height - 20 + 'px';
+  $('chat-l').style.height = Math.max(70, Math.min(320, v.height - 210)) + 'px';
+}
+for (const n of ['resize', 'scroll']) window.visualViewport?.addEventListener(n, fit);
+// キーボードが閉じる動きで画面がずれると click が届かないことがあるので、指を離した時点で閉じる
+document.addEventListener('touchend', e => { const b = e.target.closest?.('[data-a=shut]'); if (b) { e.preventDefault(); b.closest('dialog').close(); } }, { passive: false });
 for (const n of ['ranks', 'chat']) $(n).addEventListener('click', e => { if (e.target === e.currentTarget) { const r = e.target.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) e.target.close(); } });
 // 遊んでいる間は画面を消さない（対応している端末だけ）
 let awake;

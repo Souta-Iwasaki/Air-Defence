@@ -77,7 +77,7 @@
     refund(s);
     for (const p of s.players) { p.bet = 0; p.acted = false; p.faced = 0; }
     s.cur = 0;
-    if (s.street === 3 || live.filter(p => p.stack > 0).length < 2) { s.phase = 'show'; s.shown = true; s.turn = -1; return; }
+    if (s.street === 3 || live.filter(p => p.stack > 0).length < 2) { s.open = [0, 3, 4, 5][s.street]; s.phase = 'show'; s.shown = true; s.turn = -1; return; }
     s.street++;
     for (const p of s.players) if (inHand(p) && p.stack > 0) p.last = '';
     s.turn = after(s, s.btn, p => inHand(p) && p.stack > 0);
@@ -115,7 +115,9 @@
     finish(s, Object.entries(got).map(([id, amount]) => ({ id: +id, amount })));
     return true;
   }
-  const board = s => s.board ? s.board.slice(0, s.shown ? 5 : [0, 3, 4, 5][s.street]) : [];
+  // カードが残っているオールイン: open 枚まで開いた状態から、3枚・1枚・1枚と進める
+  function reveal(s) { if (s.phase !== 'show' || s.open >= 5) return false; s.open = s.open < 3 ? 3 : s.open + 1; return true; }
+  const board = s => s.board ? s.board.slice(0, s.shown ? s.open ?? 5 : [0, 3, 4, 5][s.street]) : [];
   function winners(s, score) {
     const v = id => score([...s.board, ...s.players.find(p => p.id === id).cards]);
     return pots(s).map(q => { const m = Math.max(...q.ids.map(v)); return q.ids.filter(id => v(id) === m); });
@@ -145,6 +147,6 @@
     const o = options(s), x = Math.round(!s.cur ? potTotal(s) / 2 : s.cur * (!s.street && s.cur === s.cfg.bb ? 2.5 : 3));
     return x >= o.max ? o.min : Math.max(o.min, x);
   }
-  const E = { create, start, act, options, suggest, pots, award, add, board, winners, rebuysLeft, canRebuy, buy, rebuy, settle, potTotal, ready };
+  const E = { create, start, act, options, suggest, pots, award, add, reveal, board, winners, rebuysLeft, canRebuy, buy, rebuy, settle, potTotal, ready };
   if (typeof module !== 'undefined') module.exports = E; else root.Engine = E;
 })(this);
