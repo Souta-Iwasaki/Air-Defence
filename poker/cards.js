@@ -65,6 +65,18 @@
     for (let i = 0, m = 100 - n.reduce((t, x) => t + x, 0); i < m; i++) n[by[i % by.length]]++;
     return r.map((x, i) => x > 0 && !n[i] ? '1%未満' : (x < 1 - 1e-9 && n[i] === 100 ? 99 : n[i]) + '%');
   }
-  const C = { deck, score, name, best, equity, percent };
+  // 勝率が a から b に変わるカードは、勝負どころか（90%を超えた、逆転した、大きく動いた）
+  function tense(a, b) {
+    const top = r => r.indexOf(Math.max(...r)), move = Math.max(...a.map((x, i) => Math.abs(x - b[i])));
+    return move >= .25 || (Math.max(...a) < .9 && Math.max(...b) >= .9) || (top(a) !== top(b) && move >= .1);
+  }
+  // アウツ: 次の1枚で単独トップになるカード(win)と、並ぶカード(tie)。いま先頭の人は null
+  function outs(hands, board, dead = []) {
+    const rate = more => { const v = hands.map(h => score([...h, ...board, ...more])), m = Math.max(...v); return v.map(x => x === m); };
+    const now = rate([]), used = new Set([...hands.flat(), ...board, ...dead]), r = now.map(x => x ? null : { win: [], tie: [] });
+    for (let c = 51; c >= 0; c--) if (!used.has(c)) { const t = rate([c]), n = t.filter(Boolean).length; r.forEach((o, i) => { if (o && t[i]) (n > 1 ? o.tie : o.win).push(c); }); }
+    return r;
+  }
+  const C = { deck, score, name, best, equity, percent, tense, outs };
   if (typeof module !== 'undefined') module.exports = C; else root.Cards = C;
 })(this);

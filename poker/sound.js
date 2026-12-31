@@ -1,7 +1,7 @@
 // 効果音。音源ファイルは使わず、その場で合成する。
 (function (root) {
   // 状態の変化を見つけるための要点だけの写し
-  const snap = (s, tick) => ({ tick, hand: s.hand, phase: s.phase, shown: !!s.shown, open: s.shown ? s.open ?? 5 : 0, street: s.street, turn: s.phase === 'play' ? s.players[s.turn].id : null, won: s.result.map(r => r.id),
+  const snap = (s, tick) => ({ tick, hand: s.hand, phase: s.phase, shown: !!s.shown, open: s.shown ? s.open ?? 5 : 0, slow: s.slow, street: s.street, turn: s.phase === 'play' ? s.players[s.turn].id : null, won: s.result.map(r => r.id),
     ps: Object.fromEntries(s.players.map(p => [p.id, { t: p.total, f: p.folded, z: p.stack === 0, b: p.bought }])) });
 
   // a から b になったときに鳴らす音 [名前, 遅れ(秒), 音量]。me は自分の席（1台で回すときは null）
@@ -21,10 +21,12 @@
     }
     const opened = a.phase === 'play' && (b.phase === 'show' || (b.phase === 'over' && b.shown));
     if (opened) out.push(['flip', .3, 1]);
-    else if (b.phase === 'play' && b.street > a.street) out.push(['flip', .3, 1]);
+    else if (b.phase === 'play' && b.street > a.street) out.push(['flip', .2, 1], ...(a.street ? [] : [['slide', .5, 1]]));
     if (a.phase === 'show' && b.phase === 'show' && b.open > a.open) {
-      for (let i = 0; i < b.open - a.open; i++) out.push(['flip', .1 + i * .22, 1]);
-      if (b.open === 4) out.push(['roll', 1.9, .7]); // 最後の1枚の前
+      // ゆっくりめくるカードは、太鼓の後に開く音
+      const flop = a.open < 3; // 3枚は束を返してから横に広げる
+      if (flop) out.push(['flip', .2, 1], ['slide', .5, 1]);
+      if (b.slow === b.open - 1) out.push(['roll', flop ? 1.5 : .5, .7], ['flip', flop ? 3 : 2, 1]); else if (!flop) out.push(['flip', .1, 1]);
     }
     if (b.phase === 'over' && a.phase !== 'over') out.push([me == null || b.won.includes(me) ? 'win' : 'collect', opened ? 1 : .2, 1]);
     turn(out.length ? .6 : 0);
@@ -49,6 +51,7 @@
     collect: (c, o, t) => { for (let i = 0; i < 6; i++) clink(c, o, t + i * .05, .7); },
     check: (c, o, t) => [0, .13].forEach(d => { tone(c, o, t + d, 190, .08, .5).frequency.exponentialRampToValueAtTime(95, t + d + .07); hiss(c, o, t + d, 700, 1, .03, .3); }),
     fold: (c, o, t) => hiss(c, o, t, 1300, .6, .2, .4),
+    slide: (c, o, t) => { hiss(c, o, t, 3000, .7, .38, .3); hiss(c, o, t + .12, 1700, .7, .3, .25); },
     flip: (c, o, t) => card(c, o, t),
     deal: (c, o, t) => { for (let i = 0; i < 6; i++) card(c, o, t + i * .09); },
     roll: (c, o, t) => { for (let i = 0; i < 30; i++) hiss(c, o, t + i * .05, 230 + i * 4, 1.2, .07, .12 + i * .022); },

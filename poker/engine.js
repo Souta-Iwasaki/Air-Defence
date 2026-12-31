@@ -17,6 +17,15 @@
   function pay(p, x) { x = Math.min(x, p.stack); p.stack -= x; p.bet += x; p.total += x; }
   const ready = s => s.players.filter(p => p.stack > 0 && !p.sit).length;
 
+  // ハンド履歴の元になる記録。カードは入れない。ps はボタンの人から順に [id, 開始時の持ち点]
+  // acts は [id, 行動, その街での合計額, 街, オールインか]
+  function logStart(s, at) {
+    const n = s.players.length, ps = [];
+    for (let k = 0; k < n; k++) { const p = s.players[(s.btn + k) % n]; if (p.in) ps.push([p.id, p.stack + p.total]); }
+    s.gid ||= Math.random().toString(36).slice(2, 10);
+    const post = (i, a) => { const p = s.players[i]; return [p.id, a, p.total, 0, p.stack === 0]; };
+    s.log = { at, gid: s.gid, ps, acts: [post(s.sb, 'sb'), post(s.bb, 'bb')] };
+  }
   // deck を渡すとカードも配る。渡さなければ手持ちのトランプで遊ぶ
   function start(s, deck) {
     if (ready(s) < 2) return false;
@@ -30,6 +39,7 @@
     pay(s.players[s.sb], s.cfg.sb); pay(s.players[s.bb], s.cfg.bb);
     s.players[s.sb].last = 'SB'; s.players[s.bb].last = 'BB';
     Object.assign(s, { hand: s.hand + 1, phase: 'play', street: 0, cur: s.cfg.bb, turn: s.bb, result: [] });
+    logStart(s, Date.now());
     advance(s);
     return true;
   }
@@ -46,7 +56,7 @@
 
   function act(s, type, to) {
     if (s.phase !== 'play') return false;
-    const p = s.players[s.turn], o = options(s);
+    const p = s.players[s.turn], o = options(s), was = s.cur, st = s.street;
     if (type === 'fold') { if (o.canCheck) return false; p.folded = true; p.last = 'フォールド'; }
     else if (type === 'call') { p.last = o.canCheck ? 'チェック' : 'コール'; pay(p, o.owe); }
     else if (type === 'raise') {
@@ -57,6 +67,8 @@
     } else return false;
     if (p.stack === 0 && !p.folded) p.last = 'オールイン';
     p.acted = true; p.faced = s.cur;
+    const a = type === 'call' ? o.canCheck ? 'check' : 'call' : type === 'raise' && !was ? 'bet' : type;
+    s.log?.acts.push([p.id, a, a === 'fold' || a === 'check' ? null : p.bet, st, p.stack === 0 && a !== 'fold']);
     advance(s);
     return true;
   }
@@ -87,7 +99,7 @@
   function refund(s) {
     const a = s.players.filter(p => p.in).sort((x, y) => y.bet - x.bet);
     const x = a[0].bet - a[1].bet;
-    if (x > 0) { a[0].bet -= x; a[0].total -= x; a[0].stack += x; }
+    if (x > 0) { a[0].bet -= x; a[0].total -= x; a[0].stack += x; s.log?.acts.push([a[0].id, 'back', x, s.street]); }
   }
 
   function pots(s) {
@@ -147,6 +159,6 @@
     const o = options(s), x = Math.round(!s.cur ? potTotal(s) / 2 : s.cur * (!s.street && s.cur === s.cfg.bb ? 2.5 : 3));
     return x >= o.max ? o.min : Math.max(o.min, x);
   }
-  const E = { create, start, act, options, suggest, pots, award, add, reveal, board, winners, rebuysLeft, canRebuy, buy, rebuy, settle, potTotal, ready };
+  const E = { create, start, logStart, act, options, suggest, pots, award, add, reveal, board, winners, rebuysLeft, canRebuy, buy, rebuy, settle, potTotal, ready };
   if (typeof module !== 'undefined') module.exports = E; else root.Engine = E;
 })(this);
